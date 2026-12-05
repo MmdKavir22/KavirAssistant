@@ -153,6 +153,9 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (n.isEmpty()) {
             return Response(loc.t("Who should I call?", "با چه کسی تماس بگیرم؟"), Pending { ans -> calls.start(ans, loc) })
         }
+        val key = Text.normalize(n)
+        val shortcut = prefs.shortcuts().firstOrNull { it.first == key }
+        if (shortcut != null) return calls.dial(PhoneEntry(0, shortcut.second, shortcut.third, ""), loc)
         return calls.start(n, loc)
     }
 

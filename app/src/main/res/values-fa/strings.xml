@@ -64,4 +64,9 @@
     <string name="denied">ناموجود</string>
     <string name="running">در حال اجرا</string>
     <string name="not_running">متوقف</string>
+    <string name="btn_add_shortcut">افزودن میان‌بر مخاطب (انتخاب مخاطب)</string>
+    <string name="btn_remove_shortcut">حذف میان‌بر مخاطب</string>
+    <string name="shortcut_say">برای تماس با %1$s چه کلمه‌ای را می‌گویید؟</string>
+    <string name="shortcut_saved">ذخیره شد. حالا بگویید: call %1$s</string>
+    <string name="shortcut_none">میان‌بری ذخیره نشده است</string>
 </resources>

@@ -50,6 +50,17 @@ class Prefs(context: Context) {
         sp.edit().putString("wakeWords_$lang", v).apply()
     }
 
+    /** Contact shortcuts: spoken word -> chosen contact. Stored as lines "spoken<TAB>name<TAB>number". */
+    fun shortcuts(): List<Triple<String, String, String>> =
+        (sp.getString("shortcuts", "") ?: "").lines().mapNotNull { l ->
+            val p = l.split("\t")
+            if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        }
+
+    fun saveShortcuts(list: List<Triple<String, String, String>>) {
+        sp.edit().putString("shortcuts", list.joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" }).apply()
+    }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

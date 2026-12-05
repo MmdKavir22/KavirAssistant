@@ -2,7 +2,9 @@ package com.kavir.assistant.ui
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.app.Activity
 import android.content.Intent
+import android.provider.ContactsContract
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -51,6 +53,11 @@ class SettingsActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
     private val roleLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
+    private val pickLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val uri = r.data?.data
+            if (r.resultCode == Activity.RESULT_OK && uri != null) askSpokenWord(uri)
+        }
     private val importLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importModel(uri) }
 
@@ -95,6 +102,10 @@ class SettingsActivity : AppCompatActivity() {
             saveTexts()
             Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
         }
+        findViewById<MaterialButton>(R.id.btnAddShortcut).setOnClickListener {
+            pickLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+        }
+        findViewById<MaterialButton>(R.id.btnRemoveShortcut).setOnClickListener { removeShortcut() }
         findViewById<MaterialButton>(R.id.btnGrant).setOnClickListener { grantPermissions() }
         findViewById<MaterialButton>(R.id.btnBattery).setOnClickListener { batterySettings() }
         findViewById<MaterialButton>(R.id.btnSamsung).setOnClickListener {
@@ -136,6 +147,51 @@ class SettingsActivity : AppCompatActivity() {
         try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
         tts = null
         super.onDestroy()
+    }
+
+    private fun askSpokenWord(uri: Uri) {
+        var name = ""
+        var number = ""
+        contentResolver.query(
+            uri,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            null, null, null
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0) ?: ""
+                number = c.getString(1) ?: ""
+            }
+        }
+        if (number.isEmpty()) return
+        val input = EditText(this)
+        input.setText(name)
+        input.setSelection(input.text.length)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.shortcut_say, name))
+            .setView(input)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val key = com.kavir.assistant.Text.normalize(input.text.toString())
+                if (key.isNotEmpty()) {
+                    val list = prefs.shortcuts().filter { it.first != key } + Triple(key, name, number)
+                    prefs.saveShortcuts(list)
+                    Toast.makeText(this, getString(R.string.shortcut_saved, key), Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun removeShortcut() {
+        val list = prefs.shortcuts()
+        if (list.isEmpty()) {
+            Toast.makeText(this, R.string.shortcut_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setItems(list.map { "${it.first} → ${it.second}" }.toTypedArray()) { _, i ->
+                prefs.saveShortcuts(list.filterIndexed { idx, _ -> idx != i })
+            }
+            .show()
     }
 
     private fun saveTexts() {

@@ -130,7 +130,7 @@ class CallHandler(private val ctx: Context, private val resolver: ContactResolve
             if (Choice.isYes(ans)) dial(m.numbers[0], loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
         })
 
-    private fun dial(e: PhoneEntry, loc: Loc): Response {
+    fun dial(e: PhoneEntry, loc: Loc): Response {
         val uri = Uri.fromParts("tel", e.number, null)
         val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
         if (granted) {
