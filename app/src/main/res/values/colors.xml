@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kavir_bg">#0B0F1A</color>
+    <color name="kavir_surface">#141B2D</color>
+    <color name="kavir_primary">#7C9CFF</color>
+    <color name="kavir_on_primary">#0B1030</color>
+    <color name="kavir_accent">#3DDBD9</color>
+    <color name="kavir_on_bg">#E6EAF5</color>
+    <color name="kavir_muted">#9AA4BF</color>
+    <color name="kavir_pulse">#2A3B7A</color>
+    <color name="ic_launcher_background">#0B0F1A</color>
+</resources>
