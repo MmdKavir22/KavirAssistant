@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:sessionService="com.kavir.assistant.assistant.KavirSessionService"
-    android:recognitionService="com.kavir.assistant.assistant.KavirRecognitionService"
-    android:supportsAssist="true" />
