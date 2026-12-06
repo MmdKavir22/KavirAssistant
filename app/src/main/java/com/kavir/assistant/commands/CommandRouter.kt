@@ -19,6 +19,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     private val callVerbs = setOf("call", "calls", "called", "calling", "cool", "coal", "cole", "cull", "col", "gall", "phone", "dial", "ring")
     private val apps = AppResolver(ctx)
     private val sys = SystemActions(ctx)
+    private val extras = ExtraCommands(ctx, sys, contacts, calls) { shortcutFor(it) }
 
     private val fillers = setOf(
         "hey", "hello", "hi", "ok", "okay", "please", "kavir", "can", "could", "would", "you",
@@ -47,6 +48,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        extras.handle(t, loc)?.let { return it }
 
         // ---- system ----
         if (any("flashlight", "torch", "flash light", "چراغ قوه")) {
@@ -221,10 +223,22 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         )
     }
 
+    /** Best saved app shortcut for the spoken name (spaces ignored, fuzzy). */
+    private fun appShortcutFor(spoken: String): Triple<String, String, String>? {
+        val s = Text.normalize(spoken).replace(" ", "")
+        if (s.isEmpty()) return null
+        val best = prefs.appShortcuts().map { sc -> sc to Text.similarity(sc.first.replace(" ", ""), s) }
+            .maxByOrNull { it.second } ?: return null
+        return if (best.second >= 0.7) best.first else null
+    }
+
     private fun openApp(name: String, loc: Loc): Response {
         val n = name.trim()
         if (n.isEmpty()) {
             return Response(loc.t("Which app?", "کدام برنامه؟"), Pending { ans -> openApp(ans, loc) })
+        }
+        appShortcutFor(n)?.let { sc ->
+            if (apps.launchIntent(sc.third) != null) return launchApp(AppInfo(sc.second, sc.third), loc)
         }
         if (Text.normalize(n) in apps.settingsNames) {
             val direct = ActivityLauncher.launch(ctx, Intent(Settings.ACTION_SETTINGS), loc.t("Settings", "تنظیمات"))

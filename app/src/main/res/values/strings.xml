@@ -94,4 +94,29 @@
     <string name="perm_assistant_d">Lets you start Kavir with the system assistant gesture or button.</string>
     <string name="wake_greeting">Require Hey or Hello before the name (fewer false wake-ups)</string>
     <string name="wake_strictness">Wake strictness: %1$d%% (higher = fewer false wake-ups)</string>
+    <string name="btn_shortcuts">Shortcuts (contacts and apps)</string>
+    <string name="btn_perm_system">Permissions and system</string>
+    <string name="sc_add_contact">Add contact shortcut</string>
+    <string name="sc_add_app">Add app shortcut</string>
+    <string name="sc_remove">Remove a shortcut</string>
+    <string name="sc_pick_app">Choose an app</string>
+    <string name="shortcut_say_app">Words you will say to open %1$s. Separate several spellings with commas.</string>
+    <string name="btn_allow_everything">Allow everything</string>
+    <string name="perm_all_note">Android makes some permissions open on their own screens. Tap Allow everything and press back after each screen; the next one opens automatically.</string>
+    <string name="sec_runtime">Permissions</string>
+    <string name="sec_special">Special access</string>
+    <string name="sec_optional">Optional</string>
+    <string name="sec_system">System</string>
+    <string name="perm_sms">Send messages (SMS)</string>
+    <string name="perm_sms_d">Lets the assistant send a text after you confirm it by voice. Without it, the messages app opens instead.</string>
+    <string name="perm_dnd">Do Not Disturb access</string>
+    <string name="perm_dnd_d">Needed for silent mode and Do Not Disturb by voice.</string>
+    <string name="perm_access">Accessibility service (screenshots)</string>
+    <string name="perm_access_d">Only used to press the system screenshot action. It does not read your screen.</string>
+    <string name="accessibility_desc">Lets Kavir Assistant take a screenshot when you ask. It does not read screen content.</string>
+    <string name="btn_notes">Notes</string>
+    <string name="notes_title">Notes</string>
+    <string name="notes_empty">No notes yet. Say: take a note.</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_clear_notes">Delete all notes</string>
 </resources>

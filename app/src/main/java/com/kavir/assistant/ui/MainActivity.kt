@@ -77,6 +77,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.btnNotes).setOnClickListener {
+            startActivity(Intent(this, NotesActivity::class.java))
+        }
         btnDownload.setOnClickListener { downloadModel() }
 
         val sp = findViewById<Spinner>(R.id.spLanguage)

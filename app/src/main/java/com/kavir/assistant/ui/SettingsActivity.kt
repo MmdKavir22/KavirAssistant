@@ -1,16 +1,10 @@
 package com.kavir.assistant.ui
 
-import android.Manifest
-import android.app.role.RoleManager
 import android.app.Activity
 import android.content.Intent
-import android.provider.ContactsContract
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
+import android.provider.ContactsContract
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.view.View
@@ -25,42 +19,30 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.kavir.assistant.AssistantState
-import com.kavir.assistant.ModelManager
 import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
+import com.kavir.assistant.Text
+import com.kavir.assistant.commands.AppInfo
+import com.kavir.assistant.commands.AppResolver
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private lateinit var etWake: EditText
-    private lateinit var etAliases: EditText
     private lateinit var etSleep: EditText
     private lateinit var etEnd: EditText
-    private lateinit var tvService: TextView
-    private lateinit var tvModel: TextView
-    private lateinit var btnDownload: MaterialButton
+    private lateinit var etAliases: EditText
     private var tts: TextToSpeech? = null
     private var voices: List<Voice> = emptyList()
-    private var busy = false
 
-    private val listener: (AssistantState, String) -> Unit = { _, _ -> refresh() }
-
-    private val permLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
-    private val roleLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh() }
     private val pickLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
             val uri = r.data?.data
-            if (r.resultCode == Activity.RESULT_OK && uri != null) askSpokenWord(uri)
+            if (r.resultCode == Activity.RESULT_OK && uri != null) askContactWord(uri)
         }
-    private val importLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importModel(uri) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,9 +66,6 @@ class SettingsActivity : AppCompatActivity() {
         etEnd.setText(prefs.endPhraseFor(prefs.language))
         etAliases = findViewById(R.id.etAliases)
         etAliases.setText(prefs.aliases)
-        tvService = findViewById(R.id.tvService)
-        tvModel = findViewById(R.id.tvModel)
-        btnDownload = findViewById(R.id.btnDownload)
 
         val spLang = findViewById<Spinner>(R.id.spLanguage)
         spLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, arrayOf("English (US)", "فارسی (Persian)"))
@@ -111,28 +90,10 @@ class SettingsActivity : AppCompatActivity() {
             saveTexts()
             Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
         }
-        findViewById<MaterialButton>(R.id.btnAddShortcut).setOnClickListener {
-            pickLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
-        }
-        findViewById<MaterialButton>(R.id.btnRemoveShortcut).setOnClickListener { removeShortcut() }
+        findViewById<MaterialButton>(R.id.btnShortcuts).setOnClickListener { shortcutsMenu() }
         findViewById<MaterialButton>(R.id.btnPermissions).setOnClickListener {
+            saveTexts()
             startActivity(Intent(this, PermissionsActivity::class.java))
-        }
-        findViewById<MaterialButton>(R.id.btnBattery).setOnClickListener { batterySettings() }
-        findViewById<MaterialButton>(R.id.btnSamsung).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.samsung_title)
-                .setMessage(R.string.samsung_body)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-        }
-        findViewById<MaterialButton>(R.id.btnOverlay).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-        }
-        findViewById<MaterialButton>(R.id.btnAssistant).setOnClickListener { chooseAssistant() }
-        btnDownload.setOnClickListener { downloadModel() }
-        findViewById<MaterialButton>(R.id.btnImport).setOnClickListener {
-            importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }
 
         tts = TextToSpeech(this) { status ->
@@ -143,13 +104,10 @@ class SettingsActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         ServiceBus.visibleActivities++
-        ServiceBus.add(listener)
-        refresh()
     }
 
     override fun onStop() {
         saveTexts()
-        ServiceBus.remove(listener)
         ServiceBus.visibleActivities--
         super.onStop()
     }
@@ -158,53 +116,6 @@ class SettingsActivity : AppCompatActivity() {
         try { tts?.stop(); tts?.shutdown() } catch (_: Exception) {}
         tts = null
         super.onDestroy()
-    }
-
-    private fun askSpokenWord(uri: Uri) {
-        var name = ""
-        var number = ""
-        contentResolver.query(
-            uri,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            null, null, null
-        )?.use { c ->
-            if (c.moveToFirst()) {
-                name = c.getString(0) ?: ""
-                number = c.getString(1) ?: ""
-            }
-        }
-        if (number.isEmpty()) return
-        val input = EditText(this)
-        input.setText(name)
-        input.setSelection(input.text.length)
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.shortcut_say, name))
-            .setView(input)
-            .setPositiveButton(R.string.btn_save) { _, _ ->
-                val keys = input.text.toString().split(",", "،")
-                    .map { com.kavir.assistant.Text.normalize(it) }.filter { it.isNotEmpty() }
-                if (keys.isNotEmpty()) {
-                    var list = prefs.shortcuts().filter { it.first !in keys }
-                    for (k in keys) list = list + Triple(k, name, number)
-                    prefs.saveShortcuts(list)
-                    Toast.makeText(this, getString(R.string.shortcut_saved, keys[0]), Toast.LENGTH_LONG).show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun removeShortcut() {
-        val list = prefs.shortcuts()
-        if (list.isEmpty()) {
-            Toast.makeText(this, R.string.shortcut_none, Toast.LENGTH_SHORT).show()
-            return
-        }
-        AlertDialog.Builder(this)
-            .setItems(list.map { "${it.first} → ${it.second}" }.toTypedArray()) { _, i ->
-                prefs.saveShortcuts(list.filterIndexed { idx, _ -> idx != i })
-            }
-            .show()
     }
 
     private fun saveTexts() {
@@ -250,82 +161,102 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun hasPerm(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+    // ---------- shortcuts (one button, one menu) ----------
 
-    private fun batterySettings() {
-        try {
-            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-        } catch (_: Exception) {
-            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-        }
-    }
-
-    private fun chooseAssistant() {
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val rm = getSystemService(RoleManager::class.java)
-                if (rm.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && !rm.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
-                    roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT))
-                    return
+    private fun shortcutsMenu() {
+        val items = arrayOf(getString(R.string.sc_add_contact), getString(R.string.sc_add_app), getString(R.string.sc_remove))
+        AlertDialog.Builder(this)
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> pickLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                    1 -> pickApp()
+                    else -> removeShortcut()
                 }
             }
-        } catch (_: Exception) {
-        }
-        startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
+            .show()
     }
 
-    private fun downloadModel() {
-        if (busy) return
-        busy = true
-        btnDownload.isEnabled = false
-        val lang = prefs.language
-        val app = applicationContext
-        Thread {
-            val err = ModelManager.download(app, lang) { p ->
-                runOnUiThread { if (!isDestroyed) tvModel.text = getString(R.string.downloading, p) }
+    private fun splitKeys(raw: String): List<String> =
+        raw.split(",", "،").map { Text.normalize(it) }.filter { it.isNotEmpty() }
+
+    private fun askContactWord(uri: Uri) {
+        var name = ""
+        var number = ""
+        contentResolver.query(
+            uri,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            null, null, null
+        )?.use { c ->
+            if (c.moveToFirst()) {
+                name = c.getString(0) ?: ""
+                number = c.getString(1) ?: ""
             }
-            finishModelJob(err)
-        }.start()
-    }
-
-    private fun importModel(uri: Uri) {
-        if (busy) return
-        busy = true
-        tvModel.setText(R.string.importing)
-        val lang = prefs.language
-        val app = applicationContext
-        Thread {
-            val err = try {
-                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Cannot open file")
-                input.use { ModelManager.extract(app, lang, it) }
-            } catch (e: Exception) {
-                e.message ?: e.javaClass.simpleName
-            }
-            finishModelJob(err)
-        }.start()
-    }
-
-    private fun finishModelJob(err: String?) {
-        runOnUiThread {
-            busy = false
-            if (isDestroyed) return@runOnUiThread
-            btnDownload.isEnabled = true
-            Toast.makeText(
-                this,
-                if (err == null) getString(R.string.download_done) else getString(R.string.download_failed, err),
-                Toast.LENGTH_LONG
-            ).show()
-            refresh()
         }
+        if (number.isEmpty()) return
+        val input = EditText(this)
+        input.setText(name)
+        input.setSelection(input.text.length)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.shortcut_say, name))
+            .setView(input)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val keys = splitKeys(input.text.toString())
+                if (keys.isNotEmpty()) {
+                    var list = prefs.shortcuts().filter { it.first !in keys }
+                    for (k in keys) list = list + Triple(k, name, number)
+                    prefs.saveShortcuts(list)
+                    Toast.makeText(this, getString(R.string.shortcut_saved, keys[0]), Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
-    private fun refresh() {
+    private fun pickApp() {
+        val apps = AppResolver(this).installed().sortedBy { it.label.lowercase() }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.sc_pick_app)
+            .setItems(apps.map { it.label }.toTypedArray()) { _, i -> askAppWord(apps[i]) }
+            .show()
+    }
 
-        val running = ServiceBus.state != AssistantState.STOPPED
-        tvService.text = getString(R.string.service_status, getString(if (running) R.string.running else R.string.not_running))
+    private fun askAppWord(app: AppInfo) {
+        val input = EditText(this)
+        input.setText(app.label.lowercase())
+        input.setSelection(input.text.length)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.shortcut_say_app, app.label))
+            .setView(input)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val keys = splitKeys(input.text.toString())
+                if (keys.isNotEmpty()) {
+                    var list = prefs.appShortcuts().filter { it.first !in keys }
+                    for (k in keys) list = list + Triple(k, app.label, app.pkg)
+                    prefs.saveAppShortcuts(list)
+                    Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
-        val ok = ModelManager.isInstalled(this, prefs.language)
-        tvModel.text = getString(if (ok) R.string.model_ready else R.string.model_missing)
-        btnDownload.visibility = if (ok) View.GONE else View.VISIBLE
+    private fun removeShortcut() {
+        val contacts = prefs.shortcuts()
+        val apps = prefs.appShortcuts()
+        if (contacts.isEmpty() && apps.isEmpty()) {
+            Toast.makeText(this, R.string.shortcut_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = contacts.map { "☎ ${it.first} → ${it.second}" } + apps.map { "▣ ${it.first} → ${it.second}" }
+        AlertDialog.Builder(this)
+            .setItems(labels.toTypedArray()) { _, i ->
+                if (i < contacts.size) {
+                    prefs.saveShortcuts(contacts.filterIndexed { idx, _ -> idx != i })
+                } else {
+                    val j = i - contacts.size
+                    prefs.saveAppShortcuts(apps.filterIndexed { idx, _ -> idx != j })
+                }
+            }
+            .show()
     }
 }

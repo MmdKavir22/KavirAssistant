@@ -5,7 +5,9 @@ import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.app.NotificationManager
 import android.provider.AlarmClock
+import android.view.KeyEvent
 
 class SystemActions(private val ctx: Context) {
     private val camera = ctx.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -36,14 +38,47 @@ class SystemActions(private val ctx: Context) {
         }
     }
 
-    fun alarmIntent(hour: Int, minute: Int): Intent =
+    fun alarmIntent(hour: Int, minute: Int, message: String? = null): Intent =
         Intent(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, hour)
             .putExtra(AlarmClock.EXTRA_MINUTES, minute)
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+            .apply { if (message != null) putExtra(AlarmClock.EXTRA_MESSAGE, message) }
 
-    fun timerIntent(seconds: Int): Intent =
+    fun timerIntent(seconds: Int, message: String? = null): Intent =
         Intent(AlarmClock.ACTION_SET_TIMER)
             .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+            .apply { if (message != null) putExtra(AlarmClock.EXTRA_MESSAGE, message) }
+
+    /** Sends a media key (play, pause, next, ...) to whatever player is active. */
+    fun mediaKey(code: Int) {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    private val nm: NotificationManager
+        get() = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    fun hasPolicyAccess(): Boolean = nm.isNotificationPolicyAccessGranted
+
+    /** Silent mode needs Do Not Disturb access; vibrate and normal do not. */
+    fun setRinger(mode: Int): Boolean {
+        if (mode == AudioManager.RINGER_MODE_SILENT && !hasPolicyAccess()) return false
+        return try {
+            (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager).ringerMode = mode
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    fun setDnd(on: Boolean): Boolean {
+        if (!hasPolicyAccess()) return false
+        nm.setInterruptionFilter(
+            if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL
+        )
+        return true
+    }
 }

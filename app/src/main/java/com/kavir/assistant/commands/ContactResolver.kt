@@ -60,10 +60,12 @@ class ContactResolver(private val ctx: Context) {
     }
 }
 
-/** Call flow: never calls a guessed contact silently. Asks when ambiguous or not an exact match. */
+/** Contact flow: never acts on a guessed contact silently. Asks when ambiguous or not an exact match. */
 class CallHandler(private val ctx: Context, private val resolver: ContactResolver) {
 
-    fun start(query: String, loc: Loc): Response {
+    /** [action] runs once a contact and number are chosen; the default places a call. */
+    fun start(query: String, loc: Loc, action: ((PhoneEntry, Loc) -> Response)? = null): Response {
+        val act: (PhoneEntry, Loc) -> Response = action ?: { e, l -> dial(e, l) }
         if (!resolver.hasPermission()) {
             return Response(
                 loc.t(
@@ -78,16 +80,16 @@ class CallHandler(private val ctx: Context, private val resolver: ContactResolve
         }
         val best = matches[0].score
         val top = matches.filter { it.score >= best - 0.02 }.take(4)
-        if (top.size > 1) return chooseContact(top, loc, 0)
+        if (top.size > 1) return chooseContact(top, loc, 0, act)
         val m = top[0]
-        if (m.numbers.size > 1) return chooseNumber(m, loc, 0)
-        return if (m.score >= 0.999) dial(m.numbers[0], loc) else confirm(m, loc)
+        if (m.numbers.size > 1) return chooseNumber(m, loc, 0, act)
+        return if (m.score >= 0.999) act(m.numbers[0], loc) else confirm(m, loc, act)
     }
 
     private fun ordinal(i: Int, loc: Loc): String =
         listOf(loc.t("first", "اول"), loc.t("second", "دوم"), loc.t("third", "سوم"), loc.t("fourth", "چهارم"))[i]
 
-    private fun chooseContact(top: List<ContactMatch>, loc: Loc, attempt: Int): Response {
+    private fun chooseContact(top: List<ContactMatch>, loc: Loc, attempt: Int, act: (PhoneEntry, Loc) -> Response): Response {
         val list = top.withIndex().joinToString(". ") { (i, m) -> "${ordinal(i, loc)}, ${m.name}" }
         val prompt = if (attempt == 0) {
             loc.t("I found several contacts. $list. Which one?", "چند مخاطب پیدا کردم. $list. کدام؟")
@@ -99,15 +101,15 @@ class CallHandler(private val ctx: Context, private val resolver: ContactResolve
             when {
                 idx != null -> {
                     val m = top[idx]
-                    if (m.numbers.size > 1) chooseNumber(m, loc, 0) else dial(m.numbers[0], loc)
+                    if (m.numbers.size > 1) chooseNumber(m, loc, 0, act) else act(m.numbers[0], loc)
                 }
-                attempt < 1 -> chooseContact(top, loc, attempt + 1)
+                attempt < 1 -> chooseContact(top, loc, attempt + 1, act)
                 else -> Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
             }
         })
     }
 
-    private fun chooseNumber(m: ContactMatch, loc: Loc, attempt: Int): Response {
+    private fun chooseNumber(m: ContactMatch, loc: Loc, attempt: Int, act: (PhoneEntry, Loc) -> Response): Response {
         val labels = m.numbers.map { it.type }
         val list = m.numbers.withIndex().joinToString(". ") { (i, e) -> "${ordinal(i.coerceAtMost(3), loc)}, ${e.type}" }
         val prompt = if (attempt == 0) {
@@ -118,16 +120,16 @@ class CallHandler(private val ctx: Context, private val resolver: ContactResolve
         return Response(prompt, Pending { ans ->
             val idx = Choice.pick(ans, labels)
             when {
-                idx != null -> dial(m.numbers[idx], loc)
-                attempt < 1 -> chooseNumber(m, loc, attempt + 1)
+                idx != null -> act(m.numbers[idx], loc)
+                attempt < 1 -> chooseNumber(m, loc, attempt + 1, act)
                 else -> Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
             }
         })
     }
 
-    private fun confirm(m: ContactMatch, loc: Loc): Response =
+    private fun confirm(m: ContactMatch, loc: Loc, act: (PhoneEntry, Loc) -> Response): Response =
         Response(loc.t("Did you mean ${m.name}?", "منظورتان ${m.name} بود؟"), Pending { ans ->
-            if (Choice.isYes(ans)) dial(m.numbers[0], loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+            if (Choice.isYes(ans)) act(m.numbers[0], loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
         })
 
     fun dial(e: PhoneEntry, loc: Loc): Response {
