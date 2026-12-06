@@ -259,7 +259,13 @@ class KavirService : Service() {
                     post(AssistantState.LISTENING)
                     if (pending == null) {
                         rec.stop()
-                        chime()
+                        if (prefs.wakeReply) {
+                            post(AssistantState.SPEAKING, loc.t("Yes?", "بله؟"))
+                            speech.speakAndWait(loc.t("Yes?", "بله؟"))
+                            post(AssistantState.LISTENING)
+                        } else {
+                            chime()
+                        }
                         rec.startRecording()
                     }
                     val endPhrases = WakeWord.variants(prefs.endPhraseFor(prefs.language))

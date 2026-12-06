@@ -58,6 +58,8 @@ class SystemActions(private val ctx: Context) {
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
+    fun isMusicActive(): Boolean = (ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager).isMusicActive
+
     private val nm: NotificationManager
         get() = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 

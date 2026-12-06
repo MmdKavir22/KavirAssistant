@@ -123,6 +123,14 @@
             android:layout_marginTop="8dp"
             android:text="@string/btn_notes" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHelp"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_help" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

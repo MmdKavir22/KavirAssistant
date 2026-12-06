@@ -19,7 +19,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     private val callVerbs = setOf("call", "calls", "called", "calling", "cool", "coal", "cole", "cull", "col", "gall", "phone", "dial", "ring")
     private val apps = AppResolver(ctx)
     private val sys = SystemActions(ctx)
-    private val extras = ExtraCommands(ctx, sys, contacts, calls) { shortcutFor(it) }
+    private val extras = ExtraCommands(ctx, sys, contacts, calls, { shortcutFor(it) }, { prefs.shortcuts() })
 
     private val fillers = setOf(
         "hey", "hello", "hi", "ok", "okay", "please", "kavir", "can", "could", "would", "you",

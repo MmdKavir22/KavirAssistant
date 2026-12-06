@@ -4,7 +4,7 @@ import com.kavir.assistant.Text
 
 /** Helpers for yes/no/cancel and "which one?" answers (English and Persian). */
 object Choice {
-    private val yes = setOf("yes", "yeah", "yep", "yup", "sure", "correct", "ok", "okay", "right", "بله", "آره", "اره", "بلی", "درسته", "باشه", "اوکی")
+    private val yes = setOf("yes", "yeah", "yep", "yup", "sure", "correct", "ok", "okay", "right", "بله", "آره", "اره", "بلی", "درسته", "باشه", "اوکی", "send", "confirm", "بفرست", "ارسال", "تایید")
     private val no = setOf("no", "nope", "نه", "نخیر")
     private val cancel = setOf("cancel", "stop", "nevermind", "never mind", "forget it", "لغو", "بیخیال", "ولش کن")
     private val ordinals = listOf(

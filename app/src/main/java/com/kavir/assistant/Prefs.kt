@@ -25,6 +25,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("wakeStrictness", 70)
         set(v) { sp.edit().putInt("wakeStrictness", v).apply() }
 
+    /** Say "Yes?" out loud after the wake word (otherwise only a beep). */
+    var wakeReply: Boolean
+        get() = sp.getBoolean("wakeReply", true)
+        set(v) { sp.edit().putBoolean("wakeReply", v).apply() }
+
     var serviceEnabled: Boolean
         get() = sp.getBoolean("serviceEnabled", false)
         set(v) { sp.edit().putBoolean("serviceEnabled", v).apply() }

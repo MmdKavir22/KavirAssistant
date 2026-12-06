@@ -56,6 +56,9 @@ class SettingsActivity : AppCompatActivity() {
         val swGreeting = findViewById<MaterialSwitch>(R.id.swGreeting)
         swGreeting.isChecked = prefs.wakeNeedsGreeting
         swGreeting.setOnCheckedChangeListener { _, c -> prefs.wakeNeedsGreeting = c }
+        val swReply = findViewById<MaterialSwitch>(R.id.swReply)
+        swReply.isChecked = prefs.wakeReply
+        swReply.setOnCheckedChangeListener { _, c -> prefs.wakeReply = c }
         seek(R.id.seekStrict, R.id.tvStrict, R.string.wake_strictness, 30, 95, prefs.wakeStrictness) { prefs.wakeStrictness = it }
 
         etWake = findViewById(R.id.etWakeWords)

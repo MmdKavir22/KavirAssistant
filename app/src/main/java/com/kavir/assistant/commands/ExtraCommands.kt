@@ -2,6 +2,7 @@ package com.kavir.assistant.commands
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
+import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,15 +17,36 @@ import androidx.core.content.ContextCompat
 import com.kavir.assistant.KavirAccessibilityService
 import com.kavir.assistant.Loc
 import com.kavir.assistant.NotesStore
+import com.kavir.assistant.Text
+import com.kavir.assistant.TileResult
 
-/** SMS, reminders, navigation, music, sound modes, camera, screenshot and voice notes. */
+/** SMS, reminders, maps, music, switches, sound modes, camera, screenshot and voice notes. */
 class ExtraCommands(
     private val ctx: Context,
     private val sys: SystemActions,
     private val contacts: ContactResolver,
     private val calls: CallHandler,
-    private val shortcutFor: (String) -> Triple<String, String, String>?
+    private val shortcutFor: (String) -> Triple<String, String, String>?,
+    private val savedContacts: () -> List<Triple<String, String, String>>
 ) {
+    private class Switch(val spoken: List<String>, val labels: List<String>, val settings: String)
+
+    private val switches = listOf(
+        Switch(listOf("wifi", "wi fi", "وای فای", "وایفای"), listOf("Wi-Fi", "Wi‑Fi", "WiFi", "وای‌فای", "Internet"), Settings.ACTION_WIFI_SETTINGS),
+        Switch(listOf("bluetooth", "بلوتوث"), listOf("Bluetooth", "بلوتوث"), Settings.ACTION_BLUETOOTH_SETTINGS),
+        Switch(
+            listOf("mobile data", "cellular data", "data", "internet", "اینترنت", "داده", "دیتا"),
+            listOf("Mobile data", "Cellular data", "Data", "داده تلفن همراه", "داده‌های تلفن همراه", "داده همراه"),
+            Settings.ACTION_DATA_ROAMING_SETTINGS
+        ),
+        Switch(listOf("airplane mode", "flight mode", "airplane", "حالت هواپیما", "هواپیما"), listOf("Airplane mode", "Flight mode", "Airplane", "حالت هواپیما"), Settings.ACTION_AIRPLANE_MODE_SETTINGS),
+        Switch(listOf("location", "gps", "لوکیشن", "موقعیت مکانی"), listOf("Location", "موقعیت مکانی", "مکان‌یاب"), Settings.ACTION_LOCATION_SOURCE_SETTINGS),
+        Switch(listOf("hotspot", "hot spot", "هات اسپات", "نقطه اتصال"), listOf("Mobile Hotspot", "Hotspot", "نقطه اتصال"), Settings.ACTION_WIRELESS_SETTINGS),
+        Switch(listOf("auto rotate", "rotation", "چرخش خودکار"), listOf("Auto rotate", "Portrait", "Landscape", "چرخش خودکار"), Settings.ACTION_DISPLAY_SETTINGS),
+        Switch(listOf("nfc"), listOf("NFC"), Settings.ACTION_NFC_SETTINGS),
+        Switch(listOf("battery saver", "power saving", "power saver"), listOf("Battery saver", "Power saving", "Power saver", "صرفه‌جویی در باتری"), Settings.ACTION_BATTERY_SAVER_SETTINGS)
+    )
+
     fun handle(t: String, loc: Loc): Response? {
         val p = " $t "
         val words = t.split(" ")
@@ -44,28 +66,14 @@ class ExtraCommands(
         if (any("delete notes", "clear notes", "delete my notes", "clear my notes", "delete all notes") ||
             (any("یادداشت") && any("پاک", "حذف"))
         ) return clearNotes(loc)
-        noteText(t, loc)?.let { return it }
+        noteText(words, t, loc)?.let { return it }
 
-        // ---- reminders / navigation ----
+        // ---- reminders / maps ----
         reminder(t, loc)?.let { return it }
-        navigation(t, loc)?.let { return it }
+        navigation(words, t, loc)?.let { return it }
 
         // ---- music ----
-        val musicWord = any("music", "song", "songs", "track", "موزیک", "آهنگ", "موسیقی")
-        val short = words.size <= 2
-        val key: Int? = when {
-            (musicWord || short) && any("pause", "مکث") -> KeyEvent.KEYCODE_MEDIA_PAUSE
-            (musicWord || short) && any("resume", "continue") -> KeyEvent.KEYCODE_MEDIA_PLAY
-            musicWord && any("next", "skip", "بعدی") -> KeyEvent.KEYCODE_MEDIA_NEXT
-            musicWord && any("previous", "back", "last", "قبلی") -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-            musicWord && any("stop", "توقف") -> KeyEvent.KEYCODE_MEDIA_STOP
-            musicWord && any("play", "start", "پخش") -> KeyEvent.KEYCODE_MEDIA_PLAY
-            else -> null
-        }
-        if (key != null) {
-            sys.mediaKey(key)
-            return Response(loc.t("Okay.", "باشه."))
-        }
+        music(words, t, loc)?.let { return it }
 
         // ---- sound modes ----
         if (any("do not disturb", "dnd", "مزاحم نشوید", "مزاحم نشید")) {
@@ -79,8 +87,56 @@ class ExtraCommands(
         if (any("vibrate", "vibration", "لرزش", "ویبره")) return ringer(AudioManager.RINGER_MODE_VIBRATE, loc.t("Vibrate", "لرزش"), loc)
         if (any("normal mode", "ring mode", "ringer on", "sound on", "حالت عادی")) return ringer(AudioManager.RINGER_MODE_NORMAL, loc.t("Normal", "عادی"), loc)
 
+        // ---- Wi-Fi / Bluetooth / data ... on and off ----
+        toggle(p, t, loc)?.let { return it }
+
         // ---- SMS ----
         return sms(t, words, loc)
+    }
+
+    // ---------- switches (quick settings tiles) ----------
+
+    private fun toggle(p: String, t: String, loc: Loc): Response? {
+        fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        val off = any("off", "disable", "deactivate", "خاموش", "غیرفعال", "قطع")
+        val on = any("on", "enable", "activate", "روشن", "فعال")
+        if (on == off) return null // neither or both: leave it to "open settings" commands
+        for (sw in switches) {
+            if (sw.spoken.any { p.contains(" $it ") }) return flip(sw.labels, sw.settings, !off, sw.labels[0], loc)
+        }
+        // Any other quick settings button by name: "turn on dark mode"
+        val m = Regex("^(?:turn|switch) (?:on|off) (?:the )?(.+)$").find(t) ?: Regex("^(?:turn|switch) (?:the )?(.+) (?:on|off)$").find(t)
+        val name = m?.groupValues?.get(1)?.trim() ?: return null
+        val skip = setOf("flashlight", "torch", "light", "lights", "volume", "music", "sound", "silent", "vibrate", "speaker", "alarm", "timer")
+        if (name.isEmpty() || name.split(" ").any { it in skip }) return null
+        return flip(listOf(name), Settings.ACTION_SETTINGS, !off, name, loc)
+    }
+
+    private fun flip(labels: List<String>, settings: String, wantOn: Boolean, shown: String, loc: Loc): Response {
+        val svc = KavirAccessibilityService.instance
+        if (svc == null) {
+            ActivityLauncher.launch(ctx, Intent(settings), shown, Intent(Settings.ACTION_SETTINGS))
+            return Response(
+                loc.t(
+                    "To switch $shown by voice I need the Kavir accessibility service. Turn it on under Permissions and system. I opened the settings page for now.",
+                    "برای تغییر $shown با صدا به سرویس دسترسی‌پذیری کویر نیاز دارم. آن را در بخش دسترسی‌ها و سیستم روشن کنید. فعلاً صفحه تنظیمات را باز کردم."
+                )
+            )
+        }
+        return when (svc.setTile(labels, wantOn)) {
+            TileResult.DONE -> Response(
+                if (wantOn) loc.t("$shown switched on.", "$shown روشن شد.") else loc.t("$shown switched off.", "$shown خاموش شد.")
+            )
+            TileResult.ALREADY -> Response(
+                if (wantOn) loc.t("$shown is already on.", "$shown از قبل روشن است.") else loc.t("$shown is already off.", "$shown از قبل خاموش است.")
+            )
+            TileResult.NOT_FOUND -> Response(
+                loc.t(
+                    "I couldn't find $shown in quick settings. Unlock the phone and try again.",
+                    "$shown را در تنظیمات سریع پیدا نکردم. قفل گوشی را باز کنید و دوباره امتحان کنید."
+                )
+            )
+        }
     }
 
     // ---------- screenshot / camera ----------
@@ -121,14 +177,20 @@ class ExtraCommands(
     private fun askNote(loc: Loc) =
         Response(loc.t("What should I write?", "چه چیزی بنویسم؟"), Pending { ans -> saveNote(ans, loc) })
 
-    private fun noteText(t: String, loc: Loc): Response? {
-        val tokens = t.split(" ")
-        if (tokens.contains("یادداشت") && tokens.contains("کن")) {
-            val drop = setOf("یادداشت", "کن", "کنید", "لطفا", "این", "رو", "را")
+    private fun noteText(tokens: List<String>, t: String, loc: Loc): Response? {
+        if (tokens.contains("یادداشت")) {
+            val drop = setOf(
+                "یادداشت", "کن", "کنید", "بنویس", "بنویسید", "بنویسم", "بگیر", "ثبت", "بذار", "بزار",
+                "لطفا", "این", "رو", "را", "یه", "یک", "برام", "برایم", "من", "که"
+            )
             val text = tokens.filter { it !in drop }.joinToString(" ")
             return if (text.isBlank()) askNote(loc) else saveNote(text, loc)
         }
-        for (trig in listOf("take a note", "make a note", "add a note", "write down", "note that", "note")) {
+        val triggers = listOf(
+            "take a note", "take note", "make a note", "make note", "add a note", "write a note",
+            "write note", "write down", "note down", "note that", "note"
+        )
+        for (trig in triggers) {
             if (t == trig || t.startsWith("$trig ")) {
                 val text = t.removePrefix(trig).trim().removePrefix("that ").trim()
                 return if (text.isBlank()) askNote(loc) else saveNote(text, loc)
@@ -189,18 +251,18 @@ class ExtraCommands(
 
     private fun setReminder(msg: String, timePart: String, loc: Loc): Response {
         val label = msg.trim()
-        val label2 = loc.t("Reminder", "یادآوری")
+        val title = loc.t("Reminder", "یادآوری")
         if (timePart.startsWith("in ")) {
             val sec = TimeParser.parseDurationSeconds(timePart)
                 ?: return Response(loc.t("I didn't get when.", "زمان را متوجه نشدم."))
-            val direct = ActivityLauncher.launch(ctx, sys.timerIntent(sec, label), label2)
+            val direct = ActivityLauncher.launch(ctx, sys.timerIntent(sec, label), title)
             return Response(
                 if (direct) loc.t("Reminder set: $label.", "یادآوری ثبت شد: $label.")
                 else loc.t("Tap the notification to set the reminder.", "برای ثبت یادآوری روی اعلان بزنید.")
             )
         }
         val hm = TimeParser.parseClock(timePart) ?: return Response(loc.t("I didn't get the time.", "ساعت را متوجه نشدم."))
-        val direct = ActivityLauncher.launch(ctx, sys.alarmIntent(hm.hour, hm.minute, label), label2)
+        val direct = ActivityLauncher.launch(ctx, sys.alarmIntent(hm.hour, hm.minute, label), title)
         val clock = "%d:%02d".format(hm.hour, hm.minute)
         return Response(
             if (direct) loc.t("Reminder set for $clock: $label.", "یادآوری برای $clock ثبت شد: $label.")
@@ -208,23 +270,148 @@ class ExtraCommands(
         )
     }
 
-    // ---------- navigation ----------
+    // ---------- maps ----------
 
-    private fun navigation(t: String, loc: Loc): Response? {
-        var dest = Regex("^(?:navigate|directions|route|drive|take me|guide me|get me)(?: me)? (?:to )?(.+)$")
-            .find(t)?.groupValues?.get(1)
-        if (dest == null && (" $t ").let { it.contains(" مسیریابی ") || it.contains(" مسیر ") }) {
-            val drop = setOf("مسیریابی", "مسیر", "به", "تا", "بزن", "کن", "لطفا", "برو", "من", "را", "رو", "یاب")
-            dest = t.split(" ").filter { it !in drop }.joinToString(" ")
+    private val navVerbs = setOf("navigate", "navigation", "directions", "direction", "route", "drive")
+    private val toWords = setOf("to", "too", "two")
+    private val hereWords = listOf(
+        "my location", "my current location", "current location", "my position", "here", "where i am", "my place",
+        "موقعیت من", "لوکیشن من", "موقعیت فعلی", "اینجا", "جای من", "مکان من"
+    )
+
+    private fun isHere(origin: String): Boolean {
+        val o = " ${origin.trim()} "
+        return origin.isBlank() || hereWords.any { o.contains(" $it ") }
+    }
+
+    private fun navigation(tokens: List<String>, t: String, loc: Loc): Response? {
+        if (t == "my location" || t == "show my location" || t == "where am i" || t == "لوکیشن من" || t == "موقعیت من") {
+            val maps = ctx.packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+                ?: Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0"))
+            val direct = ActivityLauncher.launch(ctx, maps, loc.t("Maps", "نقشه"))
+            return Response(if (direct) loc.t("Opening the map. Your location is the blue dot.", "نقشه را باز می‌کنم. موقعیت شما نقطه آبی است.") else loc.t("Tap the notification to open the map.", "برای باز کردن نقشه روی اعلان بزنید."))
         }
-        val d = dest?.trim() ?: return null
-        if (d.isEmpty()) return null
-        val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(d)))
-        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(d)))
-        val direct = ActivityLauncher.launch(ctx, nav, loc.t("Navigation", "مسیریابی"), geo)
+        val faNav = tokens.contains("مسیریابی") || tokens.contains("مسیر") ||
+            (tokens.contains("لوکیشن") && (tokens.contains("از") || tokens.contains("تا")))
+        val enNav = tokens[0] in navVerbs || t.startsWith("take me to") || t.startsWith("guide me") || t.startsWith("get me to")
+        if (!faNav && !enNav) return null
+
+        var origin = ""
+        var dest = ""
+        if (faNav && !enNav) {
+            val az = tokens.indexOf("از")
+            val stop = setOf("مسیریابی", "مسیر", "لوکیشن", "بزن", "کن", "لطفا", "برو", "را", "رو", "یاب", "بده")
+            if (az >= 0) {
+                val after = tokens.drop(az + 1)
+                val k = after.indexOfFirst { it == "تا" || it == "به" }
+                if (k >= 0) {
+                    origin = after.take(k).filter { it !in stop }.joinToString(" ")
+                    dest = after.drop(k + 1).filter { it !in stop }.joinToString(" ")
+                } else {
+                    dest = after.filter { it !in stop }.joinToString(" ")
+                }
+            } else {
+                dest = tokens.filter { it !in stop && it != "به" && it != "تا" }.joinToString(" ")
+            }
+        } else {
+            val skipStart = if (tokens[0] in navVerbs) 1 else 2
+            val rest = tokens.drop(skipStart)
+            val fromAt = rest.indexOf("from")
+            if (fromAt >= 0) {
+                val after = rest.drop(fromAt + 1)
+                val k = after.indexOfFirst { it in toWords }
+                if (k >= 0) {
+                    origin = after.take(k).joinToString(" ")
+                    dest = after.drop(k + 1).joinToString(" ")
+                } else {
+                    // "navigate to B from A"
+                    origin = after.joinToString(" ")
+                    dest = rest.take(fromAt).dropWhile { it in toWords || it == "me" || it == "the" }.joinToString(" ")
+                }
+            } else {
+                dest = rest.dropWhile { it in toWords || it == "me" || it == "the" || it == "way" }.joinToString(" ")
+            }
+        }
+        origin = origin.trim()
+        dest = dest.trim()
+        if (dest.isEmpty()) {
+            return Response(loc.t("Where to?", "به کجا؟"), Pending { ans -> openRoute(origin, ans.trim(), loc) })
+        }
+        return openRoute(origin, dest, loc)
+    }
+
+    private fun openRoute(origin: String, dest: String, loc: Loc): Response {
+        if (dest.isBlank()) return Response(loc.t("I didn't catch the place.", "مکان را متوجه نشدم."))
+        val here = isHere(origin)
+        var url = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(dest) + "&travelmode=driving"
+        url += if (here) "&dir_action=navigate" else "&origin=" + Uri.encode(origin)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage("com.google.android.apps.maps")
+        val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val direct = ActivityLauncher.launch(ctx, intent, loc.t("Maps", "نقشه"), fallback)
+        val from = if (here) loc.t("your location", "موقعیت شما") else origin
         return Response(
-            if (direct) loc.t("Starting navigation to $d.", "مسیریابی به $d شروع شد.")
-            else loc.t("Tap the notification to start navigation.", "برای شروع مسیریابی روی اعلان بزنید.")
+            if (direct) loc.t("Route from $from to $dest.", "مسیر از $from به $dest.")
+            else loc.t("Tap the notification to open the route.", "برای باز کردن مسیر روی اعلان بزنید.")
+        )
+    }
+
+    // ---------- music ----------
+
+    private val musicWords = setOf("music", "song", "songs", "track", "tracks", "موزیک", "آهنگ", "موسیقی")
+    private val playFiller = setOf("some", "the", "a", "my", "something", "anything", "please", "کن", "کنید", "را", "رو", "لطفا", "پخش")
+
+    private fun isMusicToken(w: String) = w in musicWords || (w.length >= 4 && Text.similarity(w, "music") >= 0.7)
+
+    private fun music(words: List<String>, t: String, loc: Loc): Response? {
+        val p = " $t "
+        fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        val musicWord = words.any { isMusicToken(it) }
+        val short = words.size <= 2
+
+        // "play shape of you": search and play that track
+        val wantsPlay = words[0] == "play" || words.contains("پخش")
+        if (wantsPlay) {
+            val rest = words.filter { it != "play" && it !in playFiller && !isMusicToken(it) }.joinToString(" ")
+            if (rest.isNotBlank()) return playQuery(rest, loc)
+        }
+        return when {
+            any("pause", "مکث", "متوقف") && (musicWord || short) -> key(KeyEvent.KEYCODE_MEDIA_PAUSE, loc)
+            any("next", "skip", "بعدی") && (musicWord || short) -> key(KeyEvent.KEYCODE_MEDIA_NEXT, loc)
+            any("previous", "قبلی") && (musicWord || short) -> key(KeyEvent.KEYCODE_MEDIA_PREVIOUS, loc)
+            any("back", "last") && musicWord -> key(KeyEvent.KEYCODE_MEDIA_PREVIOUS, loc)
+            any("stop", "توقف") && musicWord -> key(KeyEvent.KEYCODE_MEDIA_STOP, loc)
+            any("play", "resume", "continue", "start", "پخش") && (musicWord || short) -> playAny(loc)
+            else -> null
+        }
+    }
+
+    private fun key(code: Int, loc: Loc): Response {
+        sys.mediaKey(code)
+        return Response(loc.t("Okay.", "باشه."))
+    }
+
+    /** Resume the active player; if nothing starts, open the default music app. */
+    private fun playAny(loc: Loc): Response {
+        sys.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+        try { Thread.sleep(1200) } catch (e: InterruptedException) { throw e }
+        if (sys.isMusicActive()) return Response(loc.t("Playing.", "پخش شد."))
+        val music = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+        val direct = ActivityLauncher.launch(ctx, music, loc.t("Music", "موزیک"), Intent(MediaStore.INTENT_ACTION_MUSIC_PLAYER))
+        return Response(
+            if (direct) loc.t("Nothing was playing, so I opened the music app.", "چیزی پخش نمی‌شد، برنامه موزیک را باز کردم.")
+            else loc.t("Tap the notification to open the music app.", "برای باز کردن برنامه موزیک روی اعلان بزنید.")
+        )
+    }
+
+    private fun playQuery(q: String, loc: Loc): Response {
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+            .putExtra(SearchManager.QUERY, q)
+            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+        val fallback = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+        val direct = ActivityLauncher.launch(ctx, intent, loc.t("Music", "موزیک"), fallback)
+        return Response(
+            if (direct) loc.t("Playing $q.", "پخش $q.")
+            else loc.t("Tap the notification to play $q.", "برای پخش $q روی اعلان بزنید.")
         )
     }
 
@@ -299,6 +486,19 @@ class ExtraCommands(
     private fun startSms(name: String, body: String, loc: Loc): Response {
         val sc = shortcutFor(name)
         if (sc != null) return compose(PhoneEntry(0, sc.second, sc.third, ""), body, loc)
+        val saved = savedContacts().distinctBy { it.third }.take(4)
+        if (saved.isNotEmpty() && contacts.hasPermission() && contacts.match(name).isEmpty()) {
+            val names = saved.map { it.second }
+            val list = names.withIndex().joinToString(". ") { (i, x) -> "${i + 1}, $x" }
+            return Response(
+                loc.t("I heard $name, but found no contact. Who should I message? $list.", "شنیدم $name ولی مخاطبی پیدا نشد. برای کدام پیام بفرستم؟ $list."),
+                Pending { ans ->
+                    val idx = Choice.pick(ans, names)
+                    if (idx == null) Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+                    else compose(PhoneEntry(0, saved[idx].second, saved[idx].third, ""), body, loc)
+                }
+            )
+        }
         return calls.start(name, loc) { entry, l -> compose(entry, body, l) }
     }
 
@@ -331,7 +531,7 @@ class ExtraCommands(
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(e.number))).putExtra("sms_body", body)
         val direct = ActivityLauncher.launch(ctx, intent, loc.t("Messages", "پیام‌ها"))
         return Response(
-            if (direct) loc.t("I opened the messages app. Press send.", "برنامه پیام را باز کردم. ارسال را بزنید.")
+            if (direct) loc.t("The SMS permission is missing, so I opened the messages app. Press send.", "اجازه پیامک داده نشده، پس برنامه پیام را باز کردم. ارسال را بزنید.")
             else loc.t("Tap the notification to finish the message.", "برای تکمیل پیام روی اعلان بزنید.")
         )
     }
