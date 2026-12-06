@@ -50,6 +50,11 @@
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />
 
+        <activity
+            android:name=".ui.PermissionsActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
         <!-- Launched by the system assistant gesture / role -->
         <activity
             android:name=".assistant.AssistActivity"

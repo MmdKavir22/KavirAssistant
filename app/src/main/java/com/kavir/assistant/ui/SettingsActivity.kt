@@ -39,7 +39,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
     private lateinit var etWake: EditText
     private lateinit var etAliases: EditText
-    private lateinit var tvPerms: TextView
+    private lateinit var etSleep: EditText
+    private lateinit var etEnd: EditText
     private lateinit var tvService: TextView
     private lateinit var tvModel: TextView
     private lateinit var btnDownload: MaterialButton
@@ -72,9 +73,12 @@ class SettingsActivity : AppCompatActivity() {
 
         etWake = findViewById(R.id.etWakeWords)
         etWake.setText(prefs.wakeWordsFor(prefs.language))
+        etSleep = findViewById(R.id.etSleep)
+        etSleep.setText(prefs.sleepPhrasesFor(prefs.language))
+        etEnd = findViewById(R.id.etEnd)
+        etEnd.setText(prefs.endPhraseFor(prefs.language))
         etAliases = findViewById(R.id.etAliases)
         etAliases.setText(prefs.aliases)
-        tvPerms = findViewById(R.id.tvPerms)
         tvService = findViewById(R.id.tvService)
         tvModel = findViewById(R.id.tvModel)
         btnDownload = findViewById(R.id.btnDownload)
@@ -106,7 +110,9 @@ class SettingsActivity : AppCompatActivity() {
             pickLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
         }
         findViewById<MaterialButton>(R.id.btnRemoveShortcut).setOnClickListener { removeShortcut() }
-        findViewById<MaterialButton>(R.id.btnGrant).setOnClickListener { grantPermissions() }
+        findViewById<MaterialButton>(R.id.btnPermissions).setOnClickListener {
+            startActivity(Intent(this, PermissionsActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnBattery).setOnClickListener { batterySettings() }
         findViewById<MaterialButton>(R.id.btnSamsung).setOnClickListener {
             AlertDialog.Builder(this)
@@ -198,6 +204,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun saveTexts() {
         prefs.setWakeWordsFor(prefs.language, etWake.text.toString())
+        prefs.setSleepPhrasesFor(prefs.language, etSleep.text.toString())
+        prefs.setEndPhraseFor(prefs.language, etEnd.text.toString())
         prefs.aliases = etAliases.text.toString()
     }
 
@@ -238,17 +246,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun hasPerm(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
-
-    private fun grantPermissions() {
-        val need = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
-        if (Build.VERSION.SDK_INT >= 33) need.add(Manifest.permission.POST_NOTIFICATIONS)
-        val missing = need.filter { !hasPerm(it) }
-        if (missing.isEmpty()) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        } else {
-            permLauncher.launch(missing.toTypedArray())
-        }
-    }
 
     private fun batterySettings() {
         try {
@@ -318,17 +315,6 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        fun line(name: String, ok: Boolean) = "${if (ok) "✔" else "✘"} $name — ${getString(if (ok) R.string.granted else R.string.denied)}"
-        val lines = mutableListOf(
-            line("Microphone", hasPerm(Manifest.permission.RECORD_AUDIO)),
-            line("Contacts", hasPerm(Manifest.permission.READ_CONTACTS)),
-            line("Phone calls", hasPerm(Manifest.permission.CALL_PHONE))
-        )
-        if (Build.VERSION.SDK_INT >= 33) lines.add(line("Notifications", hasPerm(Manifest.permission.POST_NOTIFICATIONS)))
-        val pm = getSystemService(PowerManager::class.java)
-        lines.add(line("Unrestricted battery", pm.isIgnoringBatteryOptimizations(packageName)))
-        lines.add(line("Display over other apps", Settings.canDrawOverlays(this)))
-        tvPerms.text = lines.joinToString("\n")
 
         val running = ServiceBus.state != AssistantState.STOPPED
         tvService.text = getString(R.string.service_status, getString(if (running) R.string.running else R.string.not_running))

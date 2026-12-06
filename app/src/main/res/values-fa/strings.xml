@@ -69,4 +69,27 @@
     <string name="shortcut_say">کلماتی که برای %1$s می‌گویید. چند املای احتمالی که دستیار می‌شنود را با ویرگول جدا کنید (مثلاً pooya, pull you, puya).</string>
     <string name="shortcut_saved">ذخیره شد. حالا بگویید: call %1$s</string>
     <string name="shortcut_none">میان‌بری ذخیره نشده است</string>
+    <string name="sleep_phrases">عبارت‌های خواباندن (با ویرگول جدا کنید)</string>
+    <string name="end_phrase">عبارت پایان صحبت: وقتی حرفتان تمام شد بگویید (مثلاً تمام)</string>
+    <string name="btn_permissions">دسترسی‌های لازم</string>
+    <string name="perm_screen_title">دسترسی‌ها</string>
+    <string name="perm_summary">%1$d از %2$d داده شده</string>
+    <string name="perm_required">ضروری</string>
+    <string name="perm_optional">اختیاری</string>
+    <string name="btn_allow">اجازه</string>
+    <string name="btn_allow_all">اجازه همه دسترسی‌های باقی‌مانده</string>
+    <string name="perm_mic">میکروفون</string>
+    <string name="perm_mic_d">برای شنیدن کلمه بیدارباش و دستورهای شما. صدا روی خود گوشی پردازش می‌شود.</string>
+    <string name="perm_contacts">مخاطب‌ها</string>
+    <string name="perm_contacts_d">برای پیدا کردن کسی که می‌گویید با او تماس بگیرم.</string>
+    <string name="perm_phone">تماس تلفنی</string>
+    <string name="perm_phone_d">برای برقراری مستقیم تماس. بدون آن فقط شماره‌گیر باز می‌شود.</string>
+    <string name="perm_notif">اعلان‌ها</string>
+    <string name="perm_notif_d">برای نمایش اعلان همراه دکمه توقف هنگام گوش دادن و اقدام‌های «برای ادامه لمس کنید».</string>
+    <string name="perm_battery">باتری بدون محدودیت</string>
+    <string name="perm_battery_d">جلوی بسته شدن دستیار در پس‌زمینه را می‌گیرد. راهنمای باتری سامسونگ در تنظیمات را هم ببینید.</string>
+    <string name="perm_overlay">نمایش روی برنامه‌های دیگر</string>
+    <string name="perm_overlay_d">برای باز کردن برنامه‌ها، آلارم و تنظیمات وقتی صفحه خاموش است یا برنامه دیگری باز است.</string>
+    <string name="perm_assistant">دستیار دیجیتال پیش‌فرض</string>
+    <string name="perm_assistant_d">برای اجرای کویر با ژست یا دکمه دستیار سیستم.</string>
 </resources>

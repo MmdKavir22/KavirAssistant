@@ -50,6 +50,17 @@ class Prefs(context: Context) {
         sp.edit().putString("wakeWords_$lang", v).apply()
     }
 
+    fun sleepPhrasesFor(lang: String): String =
+        sp.getString("sleep_$lang", if (lang == "fa") "برو بخواب, بخواب" else "go to sleep, sleep now, sleep") ?: ""
+
+    fun setSleepPhrasesFor(lang: String, v: String) { sp.edit().putString("sleep_$lang", v).apply() }
+
+    /** Saying this at the end of a command finishes listening immediately. */
+    fun endPhraseFor(lang: String): String =
+        sp.getString("endPhrase_$lang", if (lang == "fa") "تمام" else "over") ?: ""
+
+    fun setEndPhraseFor(lang: String, v: String) { sp.edit().putString("endPhrase_$lang", v).apply() }
+
     /** Contact shortcuts: spoken word -> chosen contact. Stored as lines "spoken<TAB>name<TAB>number". */
     fun shortcuts(): List<Triple<String, String, String>> =
         (sp.getString("shortcuts", "") ?: "").lines().mapNotNull { l ->

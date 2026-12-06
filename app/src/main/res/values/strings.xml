@@ -69,4 +69,27 @@
     <string name="shortcut_say">Words you will say for %1$s. Add several spellings the assistant might hear, separated by commas (e.g. pooya, pull you, puya).</string>
     <string name="shortcut_saved">Saved. Now say: call %1$s</string>
     <string name="shortcut_none">No shortcuts saved</string>
+    <string name="sleep_phrases">Sleep phrases (comma separated)</string>
+    <string name="end_phrase">End-of-speech phrase: say it when you finish talking (e.g. over)</string>
+    <string name="btn_permissions">Required permissions</string>
+    <string name="perm_screen_title">Permissions</string>
+    <string name="perm_summary">%1$d of %2$d granted</string>
+    <string name="perm_required">Required</string>
+    <string name="perm_optional">Optional</string>
+    <string name="btn_allow">Allow</string>
+    <string name="btn_allow_all">Allow all missing permissions</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_d">Lets the assistant hear the wake word and your commands. Audio is processed on the phone.</string>
+    <string name="perm_contacts">Contacts</string>
+    <string name="perm_contacts_d">Needed to find the person you ask to call.</string>
+    <string name="perm_phone">Phone calls</string>
+    <string name="perm_phone_d">Lets the assistant place the call directly. Without it, only the dialer opens.</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_d">Shows the notification with the Stop button while the assistant is listening, and tap-to-continue actions.</string>
+    <string name="perm_battery">Unrestricted battery</string>
+    <string name="perm_battery_d">Stops Android from killing the assistant in the background. Also check the Samsung battery guide in Settings.</string>
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_overlay_d">Lets the assistant open apps, alarms and settings while the screen is off or another app is open.</string>
+    <string name="perm_assistant">Default digital assistant</string>
+    <string name="perm_assistant_d">Lets you start Kavir with the system assistant gesture or button.</string>
 </resources>

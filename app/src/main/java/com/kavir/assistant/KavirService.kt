@@ -261,7 +261,8 @@ class KavirService : Service() {
                         chime()
                         rec.startRecording()
                     }
-                    val heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L)
+                    val endPhrases = WakeWord.variants(prefs.endPhraseFor(prefs.language))
+                    val heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L, endPhrases)
                     rec.stop()
                     if (heard.isNullOrBlank()) {
                         if (pending != null) {
@@ -346,7 +347,7 @@ class KavirService : Service() {
     }
 
     /** Returns the recognised command, or null on timeout / stop. */
-    private fun listenForCommand(rec: AudioRecord, cmdRec: Recognizer, buf: ByteArray, timeoutMs: Long): String? {
+    private fun listenForCommand(rec: AudioRecord, cmdRec: Recognizer, buf: ByteArray, timeoutMs: Long, endPhrases: List<String>): String? {
         cmdRec.reset()
         val start = SystemClock.elapsedRealtime()
         var heard = false
@@ -356,16 +357,37 @@ class KavirService : Service() {
             if (n == 0) continue
             val now = SystemClock.elapsedRealtime()
             if (cmdRec.acceptWaveForm(buf, n)) {
-                val text = field(cmdRec.result, "text")
+                val raw = field(cmdRec.result, "text")
+                val text = stripEnd(raw, endPhrases) ?: raw
                 if (text.isNotBlank()) return text
-            } else if (field(cmdRec.partialResult, "partial").isNotBlank()) {
-                heard = true
+            } else {
+                val partial = field(cmdRec.partialResult, "partial")
+                if (partial.isNotBlank()) {
+                    heard = true
+                    // End-of-speech phrase ("over"): finish right away without waiting for silence.
+                    if (stripEnd(partial, endPhrases) != null) {
+                        val fin = field(cmdRec.finalResult, "text")
+                        val text = stripEnd(fin, endPhrases) ?: stripEnd(partial, endPhrases) ?: ""
+                        if (text.isNotBlank()) return text
+                        cmdRec.reset()
+                    }
+                }
             }
             if (!heard && now - start > timeoutMs) return null
             if (now - start > 20000) {
                 val text = field(cmdRec.finalResult, "text")
                 return if (text.isBlank()) null else text
             }
+        }
+        return null
+    }
+
+    /** Returns the text without the trailing end phrase, or null when it does not end with one. */
+    private fun stripEnd(text: String, phrases: List<String>): String? {
+        val t = Text.normalize(text)
+        for (p in phrases) {
+            if (t == p) return ""
+            if (t.endsWith(" $p")) return t.removeSuffix(p).trim()
         }
         return null
     }
