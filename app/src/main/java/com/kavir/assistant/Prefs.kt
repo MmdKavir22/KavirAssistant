@@ -106,6 +106,23 @@ class Prefs(context: Context) {
         sp.edit().putString("wakeLearned_$lang", list.joinToString("\n")).apply()
     }
 
+    /** Update check bookkeeping (see Updater). */
+    var lastUpdateCheck: Long
+        get() = sp.getLong("lastUpdateCheck", 0)
+        set(v) { sp.edit().putLong("lastUpdateCheck", v).apply() }
+
+    var updateCode: Long
+        get() = sp.getLong("updateCode", 0)
+        set(v) { sp.edit().putLong("updateCode", v).apply() }
+
+    var updateName: String
+        get() = sp.getString("updateName", "") ?: ""
+        set(v) { sp.edit().putString("updateName", v).apply() }
+
+    var notifiedUpdateCode: Long
+        get() = sp.getLong("notifiedUpdateCode", 0)
+        set(v) { sp.edit().putLong("notifiedUpdateCode", v).apply() }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

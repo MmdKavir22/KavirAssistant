@@ -45,6 +45,21 @@ object Notifications {
         ctx.getSystemService(NotificationManager::class.java).notify(100 + abs(label.hashCode() % 1000), n)
     }
 
+    fun updateAvailable(ctx: Context, name: String) {
+        ensureChannels(ctx)
+        val open = Intent(ctx, com.kavir.assistant.ui.UpdateActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(ctx, 9, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(ctx, CH_ACTION)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(ctx.getString(R.string.app_name))
+            .setContentText(ctx.getString(R.string.update_notification, name))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(9, n)
+    }
+
     /** After reboot Android 12+ forbids starting a microphone service from the background. */
     fun bootResume(ctx: Context) {
         ensureChannels(ctx)

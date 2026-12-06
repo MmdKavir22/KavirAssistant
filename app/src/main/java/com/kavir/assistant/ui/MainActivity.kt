@@ -31,6 +31,7 @@ import com.kavir.assistant.ModelManager
 import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
+import com.kavir.assistant.Updater
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvDetail: TextView
     private lateinit var tvModel: TextView
     private lateinit var btnDownload: MaterialButton
+    private lateinit var btnUpdate: MaterialButton
     private var animator: ObjectAnimator? = null
     private var startAfterPerms = false
     private var downloading = false
@@ -83,6 +85,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnHelp).setOnClickListener {
             startActivity(Intent(this, HelpActivity::class.java))
         }
+        btnUpdate = findViewById(R.id.btnUpdate)
+        btnUpdate.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
         btnDownload.setOnClickListener { downloadModel() }
 
         val sp = findViewById<Spinner>(R.id.spLanguage)
@@ -116,6 +120,8 @@ class MainActivity : AppCompatActivity() {
         ServiceBus.add(listener)
         render(ServiceBus.state, ServiceBus.detail)
         refreshModel()
+        refreshUpdateButton()
+        maybeCheckUpdate()
     }
 
     override fun onStop() {
@@ -231,6 +237,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- rendering ----------
+
+    private fun refreshUpdateButton() {
+        val newer = prefs.updateCode > Updater.installedCode(this)
+        btnUpdate.text = if (newer) getString(R.string.btn_update_available, prefs.updateName) else getString(R.string.btn_update)
+    }
+
+    /** At most every 3 hours: look for a newer release in the background and mark the button. */
+    private fun maybeCheckUpdate() {
+        if (System.currentTimeMillis() - prefs.lastUpdateCheck < 3 * 3600_000L) return
+        val app = applicationContext
+        Thread {
+            Updater.check(app)
+            runOnUiThread { if (!isDestroyed) refreshUpdateButton() }
+        }.start()
+    }
 
     private fun refreshModel() {
         val ok = ModelManager.isInstalled(this, prefs.language)

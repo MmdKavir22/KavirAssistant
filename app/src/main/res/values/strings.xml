@@ -136,4 +136,22 @@
     <string name="train_learned">Learned phrases: %1$s</string>
     <string name="btn_train_clear">Forget learned phrases</string>
     <string name="train_stop_first">Stop the assistant first, then train</string>
+    <string name="btn_update">Check for updates</string>
+    <string name="btn_update_available">Update available: %1$s</string>
+    <string name="update_title">Update</string>
+    <string name="update_current">Installed version: %1$s</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_latest">You have the latest version.</string>
+    <string name="update_available">New version %1$s is available.</string>
+    <string name="update_notes">What is new:\n%1$s</string>
+    <string name="btn_update_check">Check again</string>
+    <string name="btn_update_install">Download and install</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_installing">Installing… confirm on the system screen.</string>
+    <string name="update_allow_install">Allow Kavir Assistant to install apps, press back, then tap Download and install again.</string>
+    <string name="update_no_network">Could not reach the update server. Check your internet and try again.</string>
+    <string name="update_no_release">No update has been published yet.</string>
+    <string name="update_install_failed">Installation failed. Try again.</string>
+    <string name="update_conflict">This update was signed with a different key. Uninstall the old app once, then install the newest APK manually.</string>
+    <string name="update_notification">New version %1$s is available. Tap to update.</string>
 </resources>

@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,17 +33,31 @@ jobs:
           gradle-version: '8.9'
 
       - name: Compile Kotlin
-        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin
+        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Build APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
 
-      - name: Upload APK
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk KavirAssistant.apk
+
+      - name: Upload APK (workflow artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: kavir-assistant-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: kavir-assistant-apk
+          path: KavirAssistant.apk
           if-no-files-found: error
+
+      # The app's Update button reads the newest release and installs its APK.
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Kavir Assistant 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: ${{ github.event.head_commit.message || 'Manual build' }}
+          files: KavirAssistant.apk
+          make_latest: true
 
       - name: Upload build reports on failure
         if: failure()

@@ -224,9 +224,14 @@ class KavirService : Service() {
         var pending: Pending? = null
         var failures = 0
         var lockRenewed = SystemClock.elapsedRealtime()
+        var nextUpdateCheck = SystemClock.elapsedRealtime() + 60_000L
 
         while (running) {
             try {
+                if (SystemClock.elapsedRealtime() >= nextUpdateCheck) {
+                    nextUpdateCheck = SystemClock.elapsedRealtime() + 6 * 3600_000L
+                    Thread { quietUpdateCheck() }.start()
+                }
                 if (SystemClock.elapsedRealtime() - lockRenewed > 50 * 60 * 1000L) {
                     wakeLock?.acquire(60 * 60 * 1000L)
                     lockRenewed = SystemClock.elapsedRealtime()
@@ -306,6 +311,18 @@ class KavirService : Service() {
                     try { Thread.sleep(1500L * failures) } catch (_: InterruptedException) { break }
                 }
             }
+        }
+    }
+
+    /** Once every few hours: tell the user (once per version) when a newer release exists. */
+    private fun quietUpdateCheck() {
+        try {
+            val r = Updater.check(applicationContext)
+            if (r is Updater.Check.Available && prefs.notifiedUpdateCode != r.info.code) {
+                prefs.notifiedUpdateCode = r.info.code
+                Notifications.updateAvailable(applicationContext, r.info.name)
+            }
+        } catch (_: Exception) {
         }
     }
 

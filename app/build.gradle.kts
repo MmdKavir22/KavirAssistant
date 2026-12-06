@@ -11,11 +11,25 @@ android {
         applicationId = "com.kavir.assistant"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // The GitHub workflow passes its run number, so every build has a higher version.
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
+    }
+
+    // One fixed key for every build. Android only installs an update over an app signed with the same key.
+    signingConfigs {
+        create("kavir") {
+            storeFile = file("kavir.jks")
+            storePassword = "kavirassistant"
+            keyAlias = "kavir"
+            keyPassword = "kavirassistant"
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("kavir")
+        }
         release {
             isMinifyEnabled = false
         }

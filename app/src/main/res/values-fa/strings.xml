@@ -136,4 +136,22 @@
     <string name="train_learned">عبارت‌های یادگرفته‌شده: %1$s</string>
     <string name="btn_train_clear">فراموش کردن عبارت‌ها</string>
     <string name="train_stop_first">اول دستیار را متوقف کنید، بعد آموزش بدهید</string>
+    <string name="btn_update">بررسی به‌روزرسانی</string>
+    <string name="btn_update_available">به‌روزرسانی موجود است: %1$s</string>
+    <string name="update_title">به‌روزرسانی</string>
+    <string name="update_current">نسخه نصب‌شده: %1$s</string>
+    <string name="update_checking">در حال بررسی به‌روزرسانی…</string>
+    <string name="update_latest">آخرین نسخه را دارید.</string>
+    <string name="update_available">نسخه جدید %1$s موجود است.</string>
+    <string name="update_notes">تغییرات:\n%1$s</string>
+    <string name="btn_update_check">بررسی دوباره</string>
+    <string name="btn_update_install">دانلود و نصب</string>
+    <string name="update_downloading">در حال دانلود… %1$d%%</string>
+    <string name="update_installing">در حال نصب… در صفحه سیستم تأیید کنید.</string>
+    <string name="update_allow_install">به دستیار کویر اجازه نصب برنامه بدهید، برگردید و دوباره «دانلود و نصب» را بزنید.</string>
+    <string name="update_no_network">به سرور به‌روزرسانی وصل نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="update_no_release">هنوز به‌روزرسانی منتشر نشده است.</string>
+    <string name="update_install_failed">نصب ناموفق بود. دوباره امتحان کنید.</string>
+    <string name="update_conflict">این نسخه با کلید امضای دیگری ساخته شده. یک بار برنامه قدیمی را حذف کنید و جدیدترین APK را دستی نصب کنید.</string>
+    <string name="update_notification">نسخه جدید %1$s موجود است. برای به‌روزرسانی لمس کنید.</string>
 </resources>
