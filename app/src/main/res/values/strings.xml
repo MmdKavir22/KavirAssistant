@@ -92,4 +92,6 @@
     <string name="perm_overlay_d">Lets the assistant open apps, alarms and settings while the screen is off or another app is open.</string>
     <string name="perm_assistant">Default digital assistant</string>
     <string name="perm_assistant_d">Lets you start Kavir with the system assistant gesture or button.</string>
+    <string name="wake_greeting">Require Hey or Hello before the name (fewer false wake-ups)</string>
+    <string name="wake_strictness">Wake strictness: %1$d%% (higher = fewer false wake-ups)</string>
 </resources>

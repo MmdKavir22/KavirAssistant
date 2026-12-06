@@ -92,4 +92,6 @@
     <string name="perm_overlay_d">برای باز کردن برنامه‌ها، آلارم و تنظیمات وقتی صفحه خاموش است یا برنامه دیگری باز است.</string>
     <string name="perm_assistant">دستیار دیجیتال پیش‌فرض</string>
     <string name="perm_assistant_d">برای اجرای کویر با ژست یا دکمه دستیار سیستم.</string>
+    <string name="wake_greeting">گفتن «هی» یا «سلام» قبل از اسم الزامی باشد (بیدارشدن اشتباهی کمتر)</string>
+    <string name="wake_strictness">سخت‌گیری بیدارباش: %1$d%% (بیشتر = بیدارشدن اشتباهی کمتر)</string>
 </resources>

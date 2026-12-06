@@ -15,6 +15,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("wakeEnabled", true)
         set(v) { sp.edit().putBoolean("wakeEnabled", v).apply() }
 
+    /** Require "Hey/Hello" before the name; far fewer false wake-ups. */
+    var wakeNeedsGreeting: Boolean
+        get() = sp.getBoolean("wakeNeedsGreeting", true)
+        set(v) { sp.edit().putBoolean("wakeNeedsGreeting", v).apply() }
+
+    /** Minimum recogniser confidence for the wake phrase, percent (30..95). */
+    var wakeStrictness: Int
+        get() = sp.getInt("wakeStrictness", 70)
+        set(v) { sp.edit().putInt("wakeStrictness", v).apply() }
+
     var serviceEnabled: Boolean
         get() = sp.getBoolean("serviceEnabled", false)
         set(v) { sp.edit().putBoolean("serviceEnabled", v).apply() }

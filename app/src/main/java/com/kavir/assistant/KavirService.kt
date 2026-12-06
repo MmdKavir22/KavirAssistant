@@ -194,6 +194,7 @@ class KavirService : Service() {
             }
             val variants = WakeWord.variants(prefs.wakeWordsFor(lang))
             wakeRec = Recognizer(model, SAMPLE_RATE.toFloat(), WakeWord.grammarJson(variants, lang))
+            wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
             speech = SpeechOutput(this, prefs)
@@ -340,8 +341,13 @@ class KavirService : Service() {
                 continue
             }
             gated = false
-            val text = if (wakeRec.acceptWaveForm(buf, n)) field(wakeRec.result, "text") else field(wakeRec.partialResult, "partial")
-            if (WakeWord.matches(text, variants)) return true
+            // Only FINAL results count (partials flicker and caused false wake-ups).
+            if (wakeRec.acceptWaveForm(buf, n)) {
+                val json = wakeRec.result
+                if (WakeWord.matches(field(json, "text"), variants, prefs.language, prefs.wakeNeedsGreeting) && confident(json)) {
+                    return true
+                }
+            }
         }
         return false
     }
@@ -401,6 +407,18 @@ class KavirService : Service() {
         } catch (e: InterruptedException) {
             throw e
         } catch (_: Exception) {
+        }
+    }
+
+    /** Every recognised word must reach the configured confidence. */
+    private fun confident(json: String): Boolean {
+        return try {
+            val arr = JSONObject(json).optJSONArray("result") ?: return true
+            var min = 1.0
+            for (i in 0 until arr.length()) min = minOf(min, arr.getJSONObject(i).optDouble("conf", 1.0))
+            min >= prefs.wakeStrictness / 100.0
+        } catch (_: Exception) {
+            true
         }
     }
 
