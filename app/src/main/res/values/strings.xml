@@ -123,4 +123,17 @@
     <string name="help_title">How to use</string>
     <string name="help_text">WAKE UP\nSay: Hey Kavir or Hello Kavir. It answers Yes, then say your command. Say over at the end to finish faster. Say cancel to stop a question.\n\nCALLS\ncall Pouya\ncall (it asks who)\n\nMESSAGES\nsend message to Pouya saying hello\ntext Pouya (it asks what to write, then asks yes to send)\n\nAPPS\nopen WhatsApp\nopen Chrome\nopen settings\nAdd your own words in Settings, Shortcuts.\n\nPHONE SWITCHES\nturn on Wi-Fi / turn off Wi-Fi\nturn on Bluetooth / turn off Bluetooth\nturn on mobile data / turn off internet\nairplane mode on / off\nlocation on / off, hotspot on / off\nturn on dark mode (any quick settings button by name)\nflashlight on / off\nvolume up / volume down\nsilent mode, vibrate mode, normal mode\ndo not disturb on / off\nThese switches need the Accessibility service (Permissions and system).\n\nTIME\nwhat time is it\nwhat is the date\nset an alarm for seven thirty\nset a timer for five minutes\nremind me to take medicine at five\nremind me in ten minutes to cook\n\nMAPS\nnavigate to airport\nnavigate from my location to airport\ndirections from home to work\nwhere am I\n\nMUSIC\nplay music\npause music\nnext song\nprevious song\nplay Shape of You\n\nCAMERA AND SCREEN\ntake a photo\nrecord a video\ntake a screenshot\n\nNOTES\ntake a note buy milk\ntake a note (it asks what to write)\nread my notes\ndelete notes\n\nSETTINGS PAGES\nopen Bluetooth settings\nopen Wi-Fi settings\nopen battery settings\n\nOTHER\nwhat can you do\nhello\nhow are you\nthank you\ngo to sleep\ngoodbye</string>
     <string name="wake_reply">Say Yes out loud when the wake word is heard (otherwise only a beep)</string>
+    <string name="btn_wake_train">Wake word training (teach it your voice)</string>
+    <string name="train_title">Wake word training</string>
+    <string name="train_intro">Say Hey Kavir the way you normally say it. The assistant listens 5 times and remembers what it heard, so your own voice and accent wake it. Stop the assistant first and stay close to the phone.</string>
+    <string name="btn_train_start">Start training</string>
+    <string name="train_loading">Loading the speech model…</string>
+    <string name="train_round">Round %1$d of %2$d: say Hey Kavir now</string>
+    <string name="train_heard">Heard: %1$s</string>
+    <string name="train_nothing">Heard nothing</string>
+    <string name="train_done">Saved %1$d wake phrases. Start the assistant and try it.</string>
+    <string name="train_none">Nothing usable was heard. Try again closer to the phone.</string>
+    <string name="train_learned">Learned phrases: %1$s</string>
+    <string name="btn_train_clear">Forget learned phrases</string>
+    <string name="train_stop_first">Stop the assistant first, then train</string>
 </resources>

@@ -193,7 +193,7 @@ class KavirService : Service() {
                 return
             }
             val variants = WakeWord.variants(prefs.wakeWordsFor(lang))
-            wakeRec = Recognizer(model, SAMPLE_RATE.toFloat(), WakeWord.grammarJson(variants, lang))
+            wakeRec = Recognizer(model, SAMPLE_RATE.toFloat(), WakeWord.grammarJson(variants, lang, prefs.learnedWakeFor(lang)))
             wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
@@ -326,6 +326,7 @@ class KavirService : Service() {
     /** Returns true when a wake word was heard, false when the service is stopping. */
     private fun listenForWake(rec: AudioRecord, wakeRec: Recognizer, buf: ByteArray, variants: List<String>): Boolean {
         wakeRec.reset()
+        val learned = prefs.learnedWakeFor(prefs.language)
         var lastVoice = SystemClock.elapsedRealtime()
         var gated = false
         while (running) {
@@ -350,7 +351,7 @@ class KavirService : Service() {
             // Only FINAL results count (partials flicker and caused false wake-ups).
             if (wakeRec.acceptWaveForm(buf, n)) {
                 val json = wakeRec.result
-                if (WakeWord.matches(field(json, "text"), variants, prefs.language, prefs.wakeNeedsGreeting) && confident(json)) {
+                if (WakeWord.matches(field(json, "text"), variants, prefs.language, prefs.wakeNeedsGreeting, learned) && confident(json)) {
                     return true
                 }
             }

@@ -98,6 +98,14 @@ class Prefs(context: Context) {
         sp.edit().putString("appShortcuts", list.joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" }).apply()
     }
 
+    /** Phrases heard during wake-word training; each one is a complete wake utterance. Per language. */
+    fun learnedWakeFor(lang: String): List<String> =
+        (sp.getString("wakeLearned_$lang", "") ?: "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun setLearnedWakeFor(lang: String, list: List<String>) {
+        sp.edit().putString("wakeLearned_$lang", list.joinToString("\n")).apply()
+    }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

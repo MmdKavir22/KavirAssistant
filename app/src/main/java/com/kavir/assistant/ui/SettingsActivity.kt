@@ -93,6 +93,10 @@ class SettingsActivity : AppCompatActivity() {
             saveTexts()
             Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
         }
+        findViewById<MaterialButton>(R.id.btnWakeTrain).setOnClickListener {
+            saveTexts()
+            startActivity(Intent(this, WakeTrainActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnShortcuts).setOnClickListener { shortcutsMenu() }
         findViewById<MaterialButton>(R.id.btnPermissions).setOnClickListener {
             saveTexts()

@@ -164,6 +164,14 @@
             android:layout_marginTop="8dp"
             android:text="@string/btn_save" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWakeTrain"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/btn_wake_train" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShortcuts"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"

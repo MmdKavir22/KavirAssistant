@@ -42,6 +42,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (t.isBlank()) {
             return Response(loc.t("Yes?", "بله؟"), Pending { ans -> handle(ans, null) })
         }
+        t = IntentNormalizer.normalize(t)
         val p = " $t "
         val sleepList = WakeWord.variants(prefs.sleepPhrasesFor(prefs.language))
         if (sleepList.any { p.contains(" $it ") }) {

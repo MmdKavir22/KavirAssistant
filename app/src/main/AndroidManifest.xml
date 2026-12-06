@@ -53,6 +53,11 @@
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
+            android:name=".ui.WakeTrainActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity" />
+
+        <activity
             android:name=".ui.HelpActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />

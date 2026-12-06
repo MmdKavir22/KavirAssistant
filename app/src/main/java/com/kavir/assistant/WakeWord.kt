@@ -24,26 +24,38 @@ object WakeWord {
     fun variants(csv: String): List<String> =
         csv.split(",", "،").map { Text.normalize(it) }.filter { it.isNotEmpty() }
 
+    /** True when every word is ordinary speech, so it must never become a wake phrase. */
+    fun isEveryday(phrase: String, lang: String): Boolean {
+        val common = (if (lang == "fa") faDecoys else enDecoys).flatMap { it.split(" ") }.toSet()
+        return phrase.split(" ").all { it in common }
+    }
+
     /** Restricted grammar keeps the wake-word recogniser cheap. Unknown words map to [unk]. */
-    fun grammarJson(variants: List<String>, lang: String): String {
+    fun grammarJson(variants: List<String>, lang: String, learned: List<String> = emptyList()): String {
         val greetings = if (lang == "fa") faGreetings else enGreetings
         val phrases = LinkedHashSet<String>()
         for (v in variants) {
             phrases.add(v)
             for (g in greetings) phrases.add("$g $v")
         }
+        phrases.addAll(learned)
         phrases.addAll(if (lang == "fa") faDecoys else enDecoys)
         phrases.add("[unk]")
         return JSONArray(phrases.toList()).toString()
     }
 
     /**
-     * True only when the WHOLE utterance is the wake phrase ("kavir" or "hey kavir"),
-     * so a sentence that merely contains a similar word never wakes the assistant.
+     * True only when the WHOLE utterance is the wake phrase ("kavir" or "hey kavir") or one of the
+     * phrases learned in wake-word training, so a sentence that merely contains a similar word never
+     * wakes the assistant.
      */
-    fun matches(text: String, variants: List<String>, lang: String, needGreeting: Boolean): Boolean {
+    fun matches(
+        text: String, variants: List<String>, lang: String, needGreeting: Boolean,
+        learned: List<String> = emptyList()
+    ): Boolean {
         val t = Text.normalize(text)
         if (t.isEmpty()) return false
+        if (learned.any { it == t }) return true
         val greetings = if (lang == "fa") faGreetings else enGreetings
         for (v in variants) {
             if (!needGreeting && t == v) return true
