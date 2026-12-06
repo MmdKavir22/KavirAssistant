@@ -1,0 +1,115 @@
+package com.kavir.assistant
+
+import android.content.Context
+import android.content.SharedPreferences
+
+class Prefs(context: Context) {
+    private val sp: SharedPreferences =
+        context.applicationContext.getSharedPreferences("kavir", Context.MODE_PRIVATE)
+
+    var language: String
+        get() = sp.getString("language", "en") ?: "en"
+        set(v) { sp.edit().putString("language", v).apply() }
+
+    var wakeEnabled: Boolean
+        get() = sp.getBoolean("wakeEnabled", true)
+        set(v) { sp.edit().putBoolean("wakeEnabled", v).apply() }
+
+    /** Require "Hey/Hello" before the name; far fewer false wake-ups. */
+    var wakeNeedsGreeting: Boolean
+        get() = sp.getBoolean("wakeNeedsGreeting", true)
+        set(v) { sp.edit().putBoolean("wakeNeedsGreeting", v).apply() }
+
+    /** Minimum recogniser confidence for the wake phrase, percent (30..95). */
+    var wakeStrictness: Int
+        get() = sp.getInt("wakeStrictness", 70)
+        set(v) { sp.edit().putInt("wakeStrictness", v).apply() }
+
+    /** Say "Yes?" out loud after the wake word (otherwise only a beep). */
+    var wakeReply: Boolean
+        get() = sp.getBoolean("wakeReply", true)
+        set(v) { sp.edit().putBoolean("wakeReply", v).apply() }
+
+    var serviceEnabled: Boolean
+        get() = sp.getBoolean("serviceEnabled", false)
+        set(v) { sp.edit().putBoolean("serviceEnabled", v).apply() }
+
+    /** Seconds to wait for the user to start speaking after the wake word. */
+    var listenTimeoutSec: Int
+        get() = sp.getInt("listenTimeoutSec", 8)
+        set(v) { sp.edit().putInt("listenTimeoutSec", v).apply() }
+
+    /** Percent, 50..200. */
+    var ttsRate: Int
+        get() = sp.getInt("ttsRate", 100)
+        set(v) { sp.edit().putInt("ttsRate", v).apply() }
+
+    /** Percent, 0..100. */
+    var ttsVolume: Int
+        get() = sp.getInt("ttsVolume", 100)
+        set(v) { sp.edit().putInt("ttsVolume", v).apply() }
+
+    var voiceName: String
+        get() = sp.getString("voiceName", "") ?: ""
+        set(v) { sp.edit().putString("voiceName", v).apply() }
+
+    /** One alias per line: "phrase = command". */
+    var aliases: String
+        get() = sp.getString("aliases", "") ?: ""
+        set(v) { sp.edit().putString("aliases", v).apply() }
+
+    fun wakeWordsFor(lang: String): String =
+        sp.getString("wakeWords_$lang", defaultWakeWords(lang)) ?: defaultWakeWords(lang)
+
+    fun setWakeWordsFor(lang: String, v: String) {
+        sp.edit().putString("wakeWords_$lang", v).apply()
+    }
+
+    fun sleepPhrasesFor(lang: String): String =
+        sp.getString("sleep_$lang", if (lang == "fa") "برو بخواب, بخواب" else "go to sleep, sleep now, sleep") ?: ""
+
+    fun setSleepPhrasesFor(lang: String, v: String) { sp.edit().putString("sleep_$lang", v).apply() }
+
+    /** Saying this at the end of a command finishes listening immediately. */
+    fun endPhraseFor(lang: String): String =
+        sp.getString("endPhrase_$lang", if (lang == "fa") "تمام" else "over") ?: ""
+
+    fun setEndPhraseFor(lang: String, v: String) { sp.edit().putString("endPhrase_$lang", v).apply() }
+
+    /** Contact shortcuts: spoken word -> chosen contact. Stored as lines "spoken<TAB>name<TAB>number". */
+    fun shortcuts(): List<Triple<String, String, String>> =
+        (sp.getString("shortcuts", "") ?: "").lines().mapNotNull { l ->
+            val p = l.split("\t")
+            if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        }
+
+    fun saveShortcuts(list: List<Triple<String, String, String>>) {
+        sp.edit().putString("shortcuts", list.joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" }).apply()
+    }
+
+    /** App shortcuts: spoken word -> installed app. Lines "spoken<TAB>label<TAB>package". */
+    fun appShortcuts(): List<Triple<String, String, String>> =
+        (sp.getString("appShortcuts", "") ?: "").lines().mapNotNull { l ->
+            val p = l.split("\t")
+            if (p.size == 3) Triple(p[0], p[1], p[2]) else null
+        }
+
+    fun saveAppShortcuts(list: List<Triple<String, String, String>>) {
+        sp.edit().putString("appShortcuts", list.joinToString("\n") { "${it.first}\t${it.second}\t${it.third}" }).apply()
+    }
+
+    /** Phrases heard during wake-word training; each one is a complete wake utterance. Per language. */
+    fun learnedWakeFor(lang: String): List<String> =
+        (sp.getString("wakeLearned_$lang", "") ?: "").split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun setLearnedWakeFor(lang: String, list: List<String>) {
+        sp.edit().putString("wakeLearned_$lang", list.joinToString("\n")).apply()
+    }
+
+    companion object {
+        // "kavir" is not an English dictionary word, so the English model is given
+        // phonetically similar in-vocabulary spellings it can actually output.
+        fun defaultWakeWords(lang: String) =
+            if (lang == "fa") "کویر, گویر" else "kavir, kaveer, caviar, carver, cavier"
+    }
+}
