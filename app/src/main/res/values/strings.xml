@@ -66,7 +66,7 @@
     <string name="not_running">stopped</string>
     <string name="btn_add_shortcut">Add contact shortcut (pick a contact)</string>
     <string name="btn_remove_shortcut">Remove contact shortcut</string>
-    <string name="shortcut_say">What word will you say to call %1$s?</string>
+    <string name="shortcut_say">Words you will say for %1$s. Add several spellings the assistant might hear, separated by commas (e.g. pooya, pull you, puya).</string>
     <string name="shortcut_saved">Saved. Now say: call %1$s</string>
     <string name="shortcut_none">No shortcuts saved</string>
 </resources>

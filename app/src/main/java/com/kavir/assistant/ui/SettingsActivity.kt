@@ -170,11 +170,13 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle(getString(R.string.shortcut_say, name))
             .setView(input)
             .setPositiveButton(R.string.btn_save) { _, _ ->
-                val key = com.kavir.assistant.Text.normalize(input.text.toString())
-                if (key.isNotEmpty()) {
-                    val list = prefs.shortcuts().filter { it.first != key } + Triple(key, name, number)
+                val keys = input.text.toString().split(",", "،")
+                    .map { com.kavir.assistant.Text.normalize(it) }.filter { it.isNotEmpty() }
+                if (keys.isNotEmpty()) {
+                    var list = prefs.shortcuts().filter { it.first !in keys }
+                    for (k in keys) list = list + Triple(k, name, number)
                     prefs.saveShortcuts(list)
-                    Toast.makeText(this, getString(R.string.shortcut_saved, key), Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, getString(R.string.shortcut_saved, keys[0]), Toast.LENGTH_LONG).show()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)

@@ -66,7 +66,7 @@
     <string name="not_running">متوقف</string>
     <string name="btn_add_shortcut">افزودن میان‌بر مخاطب (انتخاب مخاطب)</string>
     <string name="btn_remove_shortcut">حذف میان‌بر مخاطب</string>
-    <string name="shortcut_say">برای تماس با %1$s چه کلمه‌ای را می‌گویید؟</string>
+    <string name="shortcut_say">کلماتی که برای %1$s می‌گویید. چند املای احتمالی که دستیار می‌شنود را با ویرگول جدا کنید (مثلاً pooya, pull you, puya).</string>
     <string name="shortcut_saved">ذخیره شد. حالا بگویید: call %1$s</string>
     <string name="shortcut_none">میان‌بری ذخیره نشده است</string>
 </resources>

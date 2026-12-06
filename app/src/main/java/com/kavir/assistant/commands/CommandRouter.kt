@@ -13,7 +13,10 @@ import java.util.Locale
 
 /** Turns recognised text into an action plus a spoken response. Works for English and Persian. */
 class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
-    private val calls = CallHandler(ctx, ContactResolver(ctx))
+    private val contacts = ContactResolver(ctx)
+    private val calls = CallHandler(ctx, contacts)
+    // The offline recogniser often mishears "call"; accept the usual look-alikes.
+    private val callVerbs = setOf("call", "calls", "called", "calling", "cool", "coal", "cole", "cull", "col", "gall", "phone", "dial", "ring")
     private val apps = AppResolver(ctx)
     private val sys = SystemActions(ctx)
 
@@ -54,8 +57,8 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (any("alarm", "آلارم", "زنگ ساعت")) return setAlarm(t, loc, 0)
 
         // ---- calls ----
-        val callMatch = Regex("^(call|phone|dial|ring)(?:\\s+(.*))?$").find(t)
-        if (callMatch != null) return callName(callMatch.groupValues[2], loc)
+        val words = t.split(" ")
+        if (words[0] in callVerbs) return callName(words.drop(1).joinToString(" "), loc)
         if (any("تماس", "زنگ")) {
             return callName(t.split(" ").filter { it !in faCallWords }.joinToString(" "), loc)
         }
@@ -119,7 +122,22 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (any("weather", "news", "search", "google", "internet", "آب و هوا", "خبر", "جستجو")) {
             return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."))
         }
-        return Response(loc.t("Sorry, I didn't understand that. Say what can you do to hear my commands.", "متأسفم، متوجه نشدم. بپرسید چه کاری می‌توانی انجام بدهی."))
+        // No command matched: if it sounds like one of the saved contact shortcuts, offer to call it.
+        if (words.size <= 3) {
+            val sc = shortcutFor(t)
+            if (sc != null) {
+                return Response(loc.t("Call ${sc.second}?", "با ${sc.second} تماس بگیرم؟"), Pending { ans ->
+                    if (Choice.isYes(ans)) calls.dial(PhoneEntry(0, sc.second, sc.third, ""), loc)
+                    else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+                })
+            }
+        }
+        return Response(
+            loc.t(
+                "I heard $raw, but I didn't understand. Say what can you do to hear my commands.",
+                "شنیدم: $raw. ولی متوجه نشدم. بپرسید چه کاری می‌توانی انجام بدهی."
+            )
+        )
     }
 
     // ---------- helpers ----------
@@ -148,14 +166,46 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         return tokens.joinToString(" ")
     }
 
+    /** Best saved shortcut for what was heard (spaces ignored, fuzzy). Null when unclear. */
+    private fun shortcutFor(spoken: String): Triple<String, String, String>? {
+        val s = Text.normalize(spoken).replace(" ", "")
+        if (s.isEmpty()) return null
+        val scored = prefs.shortcuts().map { sc ->
+            val k = sc.first.replace(" ", "")
+            val score = when {
+                k == s -> 1.0
+                s.length >= 3 && k.length >= 3 && (k.contains(s) || s.contains(k)) -> 0.9
+                else -> Text.similarity(k, s)
+            }
+            sc to score
+        }
+        val best = scored.maxByOrNull { it.second } ?: return null
+        if (best.second < 0.6) return null
+        val rival = scored.filter { it.first.third != best.first.third }.maxOfOrNull { it.second } ?: 0.0
+        return if (best.second - rival >= 0.05) best.first else null
+    }
+
+    private fun dialShortcut(sc: Triple<String, String, String>, loc: Loc): Response =
+        calls.dial(PhoneEntry(0, sc.second, sc.third, ""), loc)
+
     private fun callName(name: String, loc: Loc): Response {
         val n = name.trim()
         if (n.isEmpty()) {
-            return Response(loc.t("Who should I call?", "با چه کسی تماس بگیرم؟"), Pending { ans -> calls.start(ans, loc) })
+            return Response(loc.t("Who should I call?", "با چه کسی تماس بگیرم؟"), Pending { ans -> callName(ans, loc) })
         }
-        val key = Text.normalize(n)
-        val shortcut = prefs.shortcuts().firstOrNull { it.first == key }
-        if (shortcut != null) return calls.dial(PhoneEntry(0, shortcut.second, shortcut.third, ""), loc)
+        shortcutFor(n)?.let { return dialShortcut(it, loc) }
+        val saved = prefs.shortcuts().distinctBy { it.third }.take(4)
+        if (saved.isNotEmpty() && contacts.hasPermission() && contacts.match(n).isEmpty()) {
+            val names = saved.map { it.second }
+            val list = names.withIndex().joinToString(". ") { (i, x) -> "${i + 1}, $x" }
+            return Response(
+                loc.t("I heard $n, but found no match. Who should I call? $list.", "شنیدم $n ولی مخاطبی پیدا نشد. با کدام تماس بگیرم؟ $list."),
+                Pending { ans ->
+                    val idx = Choice.pick(ans, names)
+                    if (idx == null) Response(loc.t("Okay, cancelled.", "باشه، لغو شد.")) else dialShortcut(saved[idx], loc)
+                }
+            )
+        }
         return calls.start(n, loc)
     }
 
