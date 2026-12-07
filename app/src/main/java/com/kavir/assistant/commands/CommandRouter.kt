@@ -19,7 +19,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     private val callVerbs = setOf("call", "calls", "called", "calling", "cool", "coal", "cole", "cull", "col", "gall", "phone", "dial", "ring")
     private val apps = AppResolver(ctx)
     private val sys = SystemActions(ctx)
-    private val extras = ExtraCommands(ctx, sys, contacts, calls, { shortcutFor(it) }, { prefs.shortcuts() })
+    private val extras = ExtraCommands(ctx, sys, contacts, calls, { shortcutFor(it) }, { prefs.shortcuts() }, { prefs.roleApp(it) }, { prefs.smsConfirm })
 
     private val fillers = setOf(
         "hey", "hello", "hi", "ok", "okay", "please", "kavir", "can", "could", "would", "you",
@@ -31,7 +31,22 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     private val timeRegex = Regex("what time|time is it|the time|current time|time now|ساعت چند|ساعت چنده|چه ساعتی")
     private val dateRegex = Regex("the date|what date|what day|today s date|date today|today|تاریخ|امروز چندم|چندمه")
 
+    private var lastSpeech = ""
+    private val repeatPhrases = setOf(
+        "repeat", "repeat that", "say that again", "say again", "what did you say", "تکرار کن", "دوباره بگو", "چی گفتی"
+    )
+
     fun handle(raw: String, pending: Pending?): Response {
+        val n = Text.normalize(raw)
+        if (pending == null && n in repeatPhrases) {
+            return Response(lastSpeech.ifEmpty { Loc(prefs.language).t("There is nothing to repeat.", "چیزی برای تکرار نیست.") })
+        }
+        val r = route(raw, pending)
+        if (r.speech.isNotBlank()) lastSpeech = r.speech
+        return r
+    }
+
+    private fun route(raw: String, pending: Pending?): Response {
         val loc = Loc(prefs.language)
         var t = Text.normalize(raw)
         if (pending != null) {

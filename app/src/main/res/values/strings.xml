@@ -121,7 +121,7 @@
     <string name="btn_clear_notes">Delete all notes</string>
     <string name="btn_help">How to use (commands)</string>
     <string name="help_title">How to use</string>
-    <string name="help_text">WAKE UP\nSay: Hey Kavir or Hello Kavir. It answers Yes, then say your command. Say over at the end to finish faster. Say cancel to stop a question.\n\nCALLS\ncall Pouya\ncall (it asks who)\n\nMESSAGES\nsend message to Pouya saying hello\ntext Pouya (it asks what to write, then asks yes to send)\n\nAPPS\nopen WhatsApp\nopen Chrome\nopen settings\nAdd your own words in Settings, Shortcuts.\n\nPHONE SWITCHES\nturn on Wi-Fi / turn off Wi-Fi\nturn on Bluetooth / turn off Bluetooth\nturn on mobile data / turn off internet\nairplane mode on / off\nlocation on / off, hotspot on / off\nturn on dark mode (any quick settings button by name)\nflashlight on / off\nvolume up / volume down\nsilent mode, vibrate mode, normal mode\ndo not disturb on / off\nThese switches need the Accessibility service (Permissions and system).\n\nTIME\nwhat time is it\nwhat is the date\nset an alarm for seven thirty\nset a timer for five minutes\nremind me to take medicine at five\nremind me in ten minutes to cook\n\nMAPS\nnavigate to airport\nnavigate from my location to airport\ndirections from home to work\nwhere am I\n\nMUSIC\nplay music\npause music\nnext song\nprevious song\nplay Shape of You\n\nCAMERA AND SCREEN\ntake a photo\nrecord a video\ntake a screenshot\n\nNOTES\ntake a note buy milk\ntake a note (it asks what to write)\nread my notes\ndelete notes\n\nSETTINGS PAGES\nopen Bluetooth settings\nopen Wi-Fi settings\nopen battery settings\n\nOTHER\nwhat can you do\nhello\nhow are you\nthank you\ngo to sleep\ngoodbye</string>
+    <string name="help_text">WAKE UP\nSay: Hey Kavir or Hello Kavir. It answers Yes, then say your command. Say over at the end to finish faster. Say cancel to stop a question.\n\nCALLS\ncall Pouya\ncall (it asks who)\n\nMESSAGES\nsend message to Pouya saying hello\ntext Pouya (it asks what to write, then asks yes to send)\n\nAPPS\nopen WhatsApp\nopen Chrome\nopen settings\nAdd your own words in Settings, Shortcuts.\n\nPHONE SWITCHES\nturn on Wi-Fi / turn off Wi-Fi\nturn on Bluetooth / turn off Bluetooth\nturn on mobile data / turn off internet\nairplane mode on / off\nlocation on / off, hotspot on / off\nturn on dark mode (any quick settings button by name)\nflashlight on / off\nvolume up / volume down\nsilent mode, vibrate mode, normal mode\ndo not disturb on / off\nThese switches need the Accessibility service (Permissions and system).\n\nTIME\nwhat time is it\nwhat is the date\nset an alarm for seven thirty\nset a timer for five minutes\nremind me to take medicine at five\nremind me in ten minutes to cook\n\nMAPS\nnavigate to airport\nnavigate from my location to airport\ndirections from home to work\nwhere am I\n\nMUSIC\nplay music\npause music\nnext song\nprevious song\nplay Shape of You\n\nCAMERA AND SCREEN\ntake a photo\nrecord a video\ntake a screenshot\n\nNOTES\ntake a note buy milk\ntake a note (it asks what to write)\nread my notes\ndelete notes\n\nSETTINGS PAGES\nopen Bluetooth settings\nopen Wi-Fi settings\nopen battery settings\n\nEXTRAS\nhow much battery\nflip a coin / roll a dice\nwhat is five plus three\nrepeat (says the last answer again)\nQuick settings tile: add the Kavir tile to start and stop the assistant\n\nOTHER\nwhat can you do\nhello\nhow are you\nthank you\ngo to sleep\ngoodbye</string>
     <string name="wake_reply">Say Yes out loud when the wake word is heard (otherwise only a beep)</string>
     <string name="btn_wake_train">Wake word training (teach it your voice)</string>
     <string name="train_title">Wake word training</string>
@@ -166,4 +166,23 @@
     <string name="btn_model_small">Switch to the small fast model</string>
     <string name="btn_model_big">Switch to the accurate model</string>
     <string name="model_restart">Stop and start the assistant to apply this.</string>
+    <string name="btn_app_choices">Apps for maps, messages, music, camera</string>
+    <string name="app_choices_title">Choose apps</string>
+    <string name="role_auto">Automatic (the phone decides)</string>
+    <string name="btn_choose">Choose app</string>
+    <string name="role_maps">Maps and directions</string>
+    <string name="role_maps_d">Opened by navigate to and where am I. Google Maps gives full routes; other apps open the place on their map.</string>
+    <string name="role_messages">Messages</string>
+    <string name="role_messages_d">Used to send messages. Pick Samsung Messages, Google Messages or WhatsApp. WhatsApp needs the number saved with the country code, for example +98.</string>
+    <string name="role_music">Music</string>
+    <string name="role_music_d">Used by play music and play a song name. Spotify and YouTube Music can search by name.</string>
+    <string name="role_camera">Camera</string>
+    <string name="role_camera_d">Opened by take a photo and record a video.</string>
+    <string name="sms_confirm">Ask me to say yes before sending a message</string>
+    <string name="btn_history">Command history (what it heard)</string>
+    <string name="history_title">Command history</string>
+    <string name="history_empty">Nothing yet. Give the assistant a command first.</string>
+    <string name="history_heard">Heard: %1$s</string>
+    <string name="history_said">Said: %1$s</string>
+    <string name="btn_clear_history">Clear history</string>
 </resources>

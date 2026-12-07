@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.BatteryManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.telephony.SmsManager
@@ -27,7 +28,9 @@ class ExtraCommands(
     private val contacts: ContactResolver,
     private val calls: CallHandler,
     private val shortcutFor: (String) -> Triple<String, String, String>?,
-    private val savedContacts: () -> List<Triple<String, String, String>>
+    private val savedContacts: () -> List<Triple<String, String, String>>,
+    private val appFor: (String) -> String,
+    private val needsConfirm: () -> Boolean
 ) {
     private class Switch(val spoken: List<String>, val labels: List<String>, val settings: String)
 
@@ -67,6 +70,7 @@ class ExtraCommands(
             (any("یادداشت") && any("پاک", "حذف"))
         ) return clearNotes(loc)
         noteText(words, t, loc)?.let { return it }
+        utilities(words, p, loc)?.let { return it }
 
         // ---- reminders / maps ----
         reminder(t, loc)?.let { return it }
@@ -139,6 +143,48 @@ class ExtraCommands(
         }
     }
 
+    // ---------- battery, coin, dice, calculator ----------
+
+    private fun utilities(words: List<String>, p: String, loc: Loc): Response? {
+        fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        if (any("battery level", "battery percentage", "how much battery", "battery left", "battery status") ||
+            (any("باتری", "شارژ") && any("چنده", "چقدر", "چند"))
+        ) {
+            val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+            val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val charging = bm.isCharging
+            return Response(
+                loc.t(
+                    "Battery is at $pct percent" + (if (charging) " and charging." else "."),
+                    "شارژ باتری $pct درصد است" + (if (charging) " و در حال شارژ." else ".")
+                )
+            )
+        }
+        if (any("flip a coin", "toss a coin", "flip coin", "سکه")) {
+            val heads = kotlin.random.Random.nextBoolean()
+            return Response(if (heads) loc.t("Heads.", "رو.") else loc.t("Tails.", "پشت."))
+        }
+        if (any("roll a dice", "roll the dice", "roll a die", "roll dice", "تاس")) {
+            return Response(loc.t("You rolled a ${kotlin.random.Random.nextInt(1, 7)}.", "تاس ${kotlin.random.Random.nextInt(1, 7)} آمد."))
+        }
+        val nums = Numbers.find(words)
+        if (nums.size >= 2) {
+            val a = nums[0].value.toDouble()
+            val b = nums[1].value.toDouble()
+            val r: Double? = when {
+                any("plus", "به علاوه", "بعلاوه", "جمع") -> a + b
+                any("minus", "منهای", "تفریق") -> a - b
+                any("times", "multiplied by", "ضرب", "ضربدر") -> a * b
+                any("divided by", "تقسیم") -> if (b == 0.0) null else a / b
+                else -> return null
+            }
+            if (r == null) return Response(loc.t("I cannot divide by zero.", "تقسیم بر صفر ممکن نیست."))
+            val shown = if (r == Math.floor(r)) r.toLong().toString() else "%.2f".format(r)
+            return Response(loc.t("The answer is $shown.", "جواب $shown است."))
+        }
+        return null
+    }
+
     // ---------- screenshot / camera ----------
 
     private fun screenshot(loc: Loc): Response {
@@ -157,7 +203,8 @@ class ExtraCommands(
     }
 
     private fun camera(video: Boolean, loc: Loc): Response {
-        val intent = Intent(if (video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        val chosen = appFor("camera").takeIf { it.isNotBlank() }?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+        val intent = chosen ?: Intent(if (video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
         val fallback = Intent(if (video) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE)
         val direct = ActivityLauncher.launch(ctx, intent, loc.t("Camera", "دوربین"), fallback)
         return Response(
@@ -345,7 +392,12 @@ class ExtraCommands(
         val here = isHere(origin)
         var url = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(dest) + "&travelmode=driving"
         url += if (here) "&dir_action=navigate" else "&origin=" + Uri.encode(origin)
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage("com.google.android.apps.maps")
+        val mapsPkg = appFor("maps").ifBlank { "com.google.android.apps.maps" }
+        val intent = if (mapsPkg == "com.google.android.apps.maps") {
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(mapsPkg)
+        } else {
+            Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).setPackage(mapsPkg)
+        }
         val fallback = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         val direct = ActivityLauncher.launch(ctx, intent, loc.t("Maps", "نقشه"), fallback)
         val from = if (here) loc.t("your location", "موقعیت شما") else origin
@@ -395,7 +447,8 @@ class ExtraCommands(
         sys.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
         try { Thread.sleep(1200) } catch (e: InterruptedException) { throw e }
         if (sys.isMusicActive()) return Response(loc.t("Playing.", "پخش شد."))
-        val music = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
+        val chosenMusic = appFor("music").takeIf { it.isNotBlank() }?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
+        val music = chosenMusic ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
         val direct = ActivityLauncher.launch(ctx, music, loc.t("Music", "موزیک"), Intent(MediaStore.INTENT_ACTION_MUSIC_PLAYER))
         return Response(
             if (direct) loc.t("Nothing was playing, so I opened the music app.", "چیزی پخش نمی‌شد، برنامه موزیک را باز کردم.")
@@ -407,6 +460,7 @@ class ExtraCommands(
         val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
             .putExtra(SearchManager.QUERY, q)
             .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            .apply { appFor("music").takeIf { it.isNotBlank() }?.let { setPackage(it) } }
         val fallback = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
         val direct = ActivityLauncher.launch(ctx, intent, loc.t("Music", "موزیک"), fallback)
         return Response(
@@ -504,9 +558,9 @@ class ExtraCommands(
 
     private fun compose(e: PhoneEntry, body: String, loc: Loc): Response {
         if (body.isBlank()) {
-            return Response(loc.t("What should the message say?", "پیام چه بگوید؟"), Pending { ans -> confirmSms(e, ans, loc) })
+            return Response(loc.t("What should the message say?", "پیام چه بگوید؟"), Pending { ans -> if (needsConfirm()) confirmSms(e, ans, loc) else sendSms(e, ans, loc) })
         }
-        return confirmSms(e, body, loc)
+        return if (needsConfirm()) confirmSms(e, body, loc) else sendSms(e, body, loc)
     }
 
     private fun confirmSms(e: PhoneEntry, body: String, loc: Loc): Response =
@@ -517,10 +571,23 @@ class ExtraCommands(
             }
         )
 
-    /** Opens the Messages app with the contact and text filled in, then presses Send when it can. */
+    /** Opens the chosen messaging app with the contact and text filled in, then presses Send when it can. */
     private fun sendSms(e: PhoneEntry, body: String, loc: Loc): Response {
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(e.number))).putExtra("sms_body", body)
-        val direct = ActivityLauncher.launch(ctx, intent, loc.t("Messages", "پیام‌ها"))
+        val pkg = appFor("messages")
+        val whatsapp = pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b"
+        val plain = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(e.number))).putExtra("sms_body", body)
+        val intent: Intent
+        var fallback: Intent? = null
+        if (whatsapp) {
+            val digits = e.number.filter { it.isDigit() }
+            intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits?text=" + Uri.encode(body))).setPackage(pkg)
+        } else if (pkg.isNotBlank()) {
+            intent = Intent(plain).setPackage(pkg)
+            fallback = plain
+        } else {
+            intent = plain
+        }
+        val direct = ActivityLauncher.launch(ctx, intent, loc.t("Messages", "پیام‌ها"), fallback)
         if (!direct) {
             return Response(loc.t("Tap the notification to open Messages for ${e.name}.", "برای باز کردن پیام‌ها برای ${e.name} روی اعلان بزنید."))
         }
@@ -531,8 +598,8 @@ class ExtraCommands(
         }
         return Response(
             loc.t(
-                "Messages is open with your text for ${e.name}. Press send.",
-                "برنامه پیام‌ها با متن شما برای ${e.name} باز است. ارسال را بزنید."
+                "The messaging app is open with your text for ${e.name}. Press send.",
+                "برنامه پیام با متن شما برای ${e.name} باز است. ارسال را بزنید."
             )
         )
     }

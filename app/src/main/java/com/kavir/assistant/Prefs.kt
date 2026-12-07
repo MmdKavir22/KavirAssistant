@@ -128,6 +128,18 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("betterModel", true)
         set(v) { sp.edit().putBoolean("betterModel", v).apply() }
 
+    /** App chosen for a job: "maps", "messages", "music" or "camera". Empty = let the phone decide. */
+    fun roleApp(role: String): String = sp.getString("roleApp_$role", "") ?: ""
+
+    fun setRoleApp(role: String, pkg: String) {
+        sp.edit().putString("roleApp_$role", pkg).apply()
+    }
+
+    /** Ask for a spoken yes before sending a message. */
+    var smsConfirm: Boolean
+        get() = sp.getBoolean("smsConfirm", true)
+        set(v) { sp.edit().putBoolean("smsConfirm", v).apply() }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

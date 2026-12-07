@@ -68,6 +68,7 @@ class KavirService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        getSystemService(NotificationManager::class.java).cancel(7) // "not listening" reminder
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -106,6 +107,8 @@ class KavirService : Service() {
         worker?.interrupt()
         try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         if (ServiceBus.state != AssistantState.ERROR) ServiceBus.post(AssistantState.STOPPED)
+        // Stopped by the system (or a crash) while it should be listening: tell the user how to resume.
+        if (prefs.serviceEnabled) Notifications.bootResume(this)
         super.onDestroy()
     }
 
@@ -294,6 +297,7 @@ class KavirService : Service() {
                         Response(loc.t("Sorry, something went wrong.", "متأسفم، مشکلی پیش آمد."))
                     }
                     pending = resp.pending
+                    try { HistoryStore.add(applicationContext, heard, resp.speech) } catch (_: Exception) {}
                     post(AssistantState.SPEAKING, resp.speech)
                     speech.speakAndWait(resp.speech)
                     if (oneShot && pending == null) running = false

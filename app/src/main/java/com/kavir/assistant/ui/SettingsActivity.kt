@@ -102,6 +102,12 @@ class SettingsActivity : AppCompatActivity() {
             saveTexts()
             startActivity(Intent(this, WakeTrainActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.btnAppChoices).setOnClickListener {
+            startActivity(Intent(this, AppChoicesActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.btnHistory).setOnClickListener {
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnShortcuts).setOnClickListener { shortcutsMenu() }
         findViewById<MaterialButton>(R.id.btnPermissions).setOnClickListener {
             saveTexts()
