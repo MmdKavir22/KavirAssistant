@@ -2,6 +2,8 @@ package com.kavir.assistant
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -13,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * Blocking text-to-speech wrapper (call speakAndWait from a worker thread, never the main thread).
  * It tries the engine chosen in Settings for [lang], then the phone's default, then Google's engine.
  */
-class SpeechOutput(context: Context, private val prefs: Prefs, private val lang: String = prefs.language) {
+class SpeechOutput(context: Context, private val prefs: Prefs, private val lang: String = prefs.speakLang()) {
     private val appCtx = context.applicationContext
     private val ready = CountDownLatch(1)
     @Volatile private var ok = false
@@ -99,9 +101,26 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, prefs.ttsVolume / 100f)
         }
-        val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, params, "kavir-${System.nanoTime()}")
-        if (res == TextToSpeech.ERROR) return
-        done.await(20, TimeUnit.SECONDS)
+        // Give the audio path a moment after the microphone stops, otherwise the first words can be cut off.
+        try { Thread.sleep(350) } catch (e: InterruptedException) { throw e }
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .build()
+        try {
+            am.requestAudioFocus(focus)
+            val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, params, "kavir-${System.nanoTime()}")
+            if (res == TextToSpeech.ERROR) return
+            done.await(20, TimeUnit.SECONDS)
+        } finally {
+            am.abandonAudioFocusRequest(focus)
+        }
+        try { Thread.sleep(200) } catch (e: InterruptedException) { throw e }
     }
 
     fun shutdown() {

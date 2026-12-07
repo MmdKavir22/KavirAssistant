@@ -204,4 +204,5 @@
     <string name="perm_notifaccess">Notification access (read chats)</string>
     <string name="perm_notifaccess_d">Lets the assistant read incoming chat messages to you. It keeps only the last 30 messages on the phone and sends them nowhere.</string>
     <string name="read_aloud">Read new chat messages aloud automatically</string>
+    <string name="voice_persian_missing">No Persian voice is installed, so answers are spoken in English. Choose a Persian speech engine in Settings to hear Persian.</string>
 </resources>

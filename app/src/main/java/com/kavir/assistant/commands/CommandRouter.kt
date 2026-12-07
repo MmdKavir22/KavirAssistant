@@ -44,7 +44,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     fun handle(raw: String, pending: Pending?): Response {
         val n = Text.normalize(raw)
         if (pending == null && n in repeatPhrases) {
-            return Response(lastSpeech.ifEmpty { Loc(prefs.language).t("There is nothing to repeat.", "چیزی برای تکرار نیست.") })
+            return Response(lastSpeech.ifEmpty { Loc(prefs.speakLang()).t("There is nothing to repeat.", "چیزی برای تکرار نیست.") })
         }
         val r = route(raw, pending)
         if (r.speech.isNotBlank()) lastSpeech = r.speech
@@ -52,7 +52,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     }
 
     private fun route(raw: String, pending: Pending?): Response {
-        val loc = Loc(prefs.language)
+        val loc = Loc(prefs.speakLang())
         var t = Text.normalize(raw)
         if (pending != null) {
             return if (Choice.isCancel(t)) Response(loc.t("Okay, cancelled.", "باشه، لغو شد.")) else pending.handler(t)
@@ -113,11 +113,11 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
 
         // ---- time / date ----
         if (timeRegex.containsMatchIn(t)) {
-            val s = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.forLanguageTag(prefs.language)).format(Date())
+            val s = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.forLanguageTag(prefs.speakLang())).format(Date())
             return Response(loc.t("It's $s.", "ساعت $s است."))
         }
         if (dateRegex.containsMatchIn(t)) {
-            val s = DateFormat.getDateInstance(DateFormat.FULL, Locale.forLanguageTag(prefs.language)).format(Date())
+            val s = DateFormat.getDateInstance(DateFormat.FULL, Locale.forLanguageTag(prefs.speakLang())).format(Date())
             return Response(loc.t("Today is $s.", "امروز $s است."))
         }
 

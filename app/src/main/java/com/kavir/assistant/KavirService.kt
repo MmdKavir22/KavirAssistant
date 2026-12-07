@@ -202,9 +202,22 @@ class KavirService : Service() {
             wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
-            speech = SpeechOutput(this, prefs)
-            speech.awaitReady()
-            mainLoop(wakeRec, cmdRec, router, speech, variants, loc)
+            var voice = SpeechOutput(this, prefs)
+            voice.awaitReady()
+            if (lang == "fa") {
+                // No Persian voice on the phone: answer in English instead of staying silent.
+                val persianOk = voice.isOk && voice.languageSupported()
+                prefs.replyEnglish = !persianOk
+                if (!persianOk && voice.isOk) {
+                    voice.shutdown()
+                    voice = SpeechOutput(this, prefs)
+                    voice.awaitReady()
+                }
+            } else {
+                prefs.replyEnglish = false
+            }
+            speech = voice
+            mainLoop(wakeRec, cmdRec, router, voice, variants, Loc(prefs.speakLang()))
         } catch (e: InterruptedException) {
             // service is stopping
         } catch (e: Throwable) {
@@ -230,6 +243,7 @@ class KavirService : Service() {
         var failures = 0
         var lockRenewed = SystemClock.elapsedRealtime()
         var nextUpdateCheck = SystemClock.elapsedRealtime() + 60_000L
+        var lastAnswer = ""
 
         while (running) {
             try {
@@ -260,7 +274,15 @@ class KavirService : Service() {
                         woke = true
                     }
                     if (!woke) {
-                        post(AssistantState.SLEEPING, if (speech.isOk) "" else getString(R.string.voice_no_engine))
+                        post(
+                            AssistantState.SLEEPING,
+                            when {
+                                !speech.isOk -> getString(R.string.voice_no_engine)
+                                lastAnswer.isNotEmpty() -> lastAnswer
+                                prefs.replyEnglish -> getString(R.string.voice_persian_missing)
+                                else -> ""
+                            }
+                        )
                         woke = listenForWake(rec, wakeRec, buf, variants)
                     }
                     if (!running) break
@@ -297,6 +319,7 @@ class KavirService : Service() {
                         Response(loc.t("Sorry, something went wrong.", "متأسفم، مشکلی پیش آمد."))
                     }
                     pending = resp.pending
+                    lastAnswer = resp.speech
                     try { HistoryStore.add(applicationContext, heard, resp.speech) } catch (_: Exception) {}
                     post(AssistantState.SPEAKING, resp.speech)
                     speech.speakAndWait(resp.speech)

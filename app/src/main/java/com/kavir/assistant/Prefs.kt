@@ -175,6 +175,17 @@ class Prefs(context: Context) {
         sp.edit().putString("customSwitches", list.joinToString("\n")).apply()
     }
 
+    /**
+     * Set by the service: true when the phone has no voice for the chosen language (typically Persian),
+     * so answers are spoken in English instead of staying silent.
+     */
+    var replyEnglish: Boolean
+        get() = sp.getBoolean("replyEnglish", false)
+        set(v) { sp.edit().putBoolean("replyEnglish", v).apply() }
+
+    /** The language answers are written and spoken in. */
+    fun speakLang(): String = if (replyEnglish) "en" else language
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.
