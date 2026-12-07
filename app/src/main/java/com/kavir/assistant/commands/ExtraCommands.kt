@@ -17,7 +17,9 @@ import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import com.kavir.assistant.KavirAccessibilityService
 import com.kavir.assistant.Loc
+import com.kavir.assistant.MessageStore
 import com.kavir.assistant.NotesStore
+import androidx.core.app.NotificationManagerCompat
 import com.kavir.assistant.Text
 import com.kavir.assistant.TileResult
 
@@ -30,30 +32,26 @@ class ExtraCommands(
     private val shortcutFor: (String) -> Triple<String, String, String>?,
     private val savedContacts: () -> List<Triple<String, String, String>>,
     private val appFor: (String) -> String,
-    private val needsConfirm: () -> Boolean
+    private val needsConfirm: () -> Boolean,
+    private val rulesFor: () -> List<Triple<QuickSwitch, List<String>, List<String>>>
 ) {
-    private class Switch(val spoken: List<String>, val labels: List<String>, val settings: String)
-
-    private val switches = listOf(
-        Switch(listOf("wifi", "wi fi", "وای فای", "وایفای"), listOf("Wi-Fi", "Wi‑Fi", "WiFi", "وای‌فای", "Internet"), Settings.ACTION_WIFI_SETTINGS),
-        Switch(listOf("bluetooth", "بلوتوث"), listOf("Bluetooth", "بلوتوث"), Settings.ACTION_BLUETOOTH_SETTINGS),
-        Switch(
-            listOf("mobile data", "cellular data", "data", "internet", "اینترنت", "داده", "دیتا"),
-            listOf("Mobile data", "Cellular data", "Data", "داده تلفن همراه", "داده‌های تلفن همراه", "داده همراه"),
-            Settings.ACTION_DATA_ROAMING_SETTINGS
-        ),
-        Switch(listOf("airplane mode", "flight mode", "airplane", "حالت هواپیما", "هواپیما"), listOf("Airplane mode", "Flight mode", "Airplane", "حالت هواپیما"), Settings.ACTION_AIRPLANE_MODE_SETTINGS),
-        Switch(listOf("location", "gps", "لوکیشن", "موقعیت مکانی"), listOf("Location", "موقعیت مکانی", "مکان‌یاب"), Settings.ACTION_LOCATION_SOURCE_SETTINGS),
-        Switch(listOf("hotspot", "hot spot", "هات اسپات", "نقطه اتصال"), listOf("Mobile Hotspot", "Hotspot", "نقطه اتصال"), Settings.ACTION_WIRELESS_SETTINGS),
-        Switch(listOf("auto rotate", "rotation", "چرخش خودکار"), listOf("Auto rotate", "Portrait", "Landscape", "چرخش خودکار"), Settings.ACTION_DISPLAY_SETTINGS),
-        Switch(listOf("nfc"), listOf("NFC"), Settings.ACTION_NFC_SETTINGS),
-        Switch(listOf("battery saver", "power saving", "power saver"), listOf("Battery saver", "Power saving", "Power saver", "صرفه‌جویی در باتری"), Settings.ACTION_BATTERY_SAVER_SETTINGS)
-    )
+    private val switches = QuickSwitches.builtIn
 
     fun handle(t: String, loc: Loc): Response? {
         val p = " $t "
         val words = t.split(" ")
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
+
+        // ---- your own phrases for quick settings buttons ----
+        for ((sw, onPhrases, offPhrases) in rulesFor()) {
+            if (heardPhrase(t, onPhrases)) return flip(sw.labels, sw.settings, true, sw.title, loc)
+            if (heardPhrase(t, offPhrases)) return flip(sw.labels, sw.settings, false, sw.title, loc)
+        }
+
+        // ---- read chat messages ----
+        if (any("read my messages", "read messages", "read my chat", "read my chats", "read new messages", "read my notifications", "read last message", "read my last message") ||
+            (any("پیام", "پیام ها", "چت", "چت ها", "پیامک") && any("بخوان", "بخون") && !any("یادداشت"))
+        ) return readMessages(any("last message", "read my last message", "آخرین پیام"), loc)
 
         // ---- screenshot / camera ----
         if (any("screenshot", "screen shot", "اسکرین شات", "اسکرینشات", "عکس از صفحه")) return screenshot(loc)
@@ -97,6 +95,35 @@ class ExtraCommands(
         // ---- SMS ----
         return sms(t, words, loc)
     }
+
+    // ---------- chat messages ----------
+
+    private fun readMessages(lastOnly: Boolean, loc: Loc): Response {
+        if (!NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)) {
+            ActivityLauncher.launch(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS), loc.t("Notification access", "دسترسی اعلان‌ها"))
+            return Response(
+                loc.t(
+                    "To read your chats I need notification access. Allow Kavir Assistant in the settings page.",
+                    "برای خواندن چت‌ها به دسترسی اعلان‌ها نیاز دارم. در صفحه تنظیمات کویر را فعال کنید."
+                )
+            )
+        }
+        val all = MessageStore.all(ctx)
+        val list = if (lastOnly) all.takeLast(1) else all.filter { !it.read }.takeLast(5)
+        if (list.isEmpty()) return Response(loc.t("You have no new messages.", "پیام جدیدی ندارید."))
+        MessageStore.markAllRead(ctx)
+        val body = list.joinToString(". ") { "${it.sender}: ${it.text.take(250)}" }
+        return Response(
+            if (lastOnly) body
+            else loc.t("You have ${list.size} new messages. $body", "${list.size} پیام جدید دارید. $body")
+        )
+    }
+
+    private fun heardPhrase(t: String, phrases: List<String>): Boolean =
+        phrases.any { ph ->
+            val alt = IntentNormalizer.normalize(ph)
+            t == ph || t == alt || " $t ".contains(" $ph ") || Text.similarity(t, ph) >= 0.85
+        }
 
     // ---------- switches (quick settings tiles) ----------
 

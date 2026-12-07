@@ -29,6 +29,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
+import com.kavir.assistant.SpeechOutput
 import com.kavir.assistant.Text
 import com.kavir.assistant.commands.AppInfo
 import com.kavir.assistant.commands.AppResolver
@@ -102,6 +103,9 @@ class SettingsActivity : AppCompatActivity() {
             saveTexts()
             startActivity(Intent(this, WakeTrainActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.btnSwitches).setOnClickListener {
+            startActivity(Intent(this, SwitchesActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnAppChoices).setOnClickListener {
             startActivity(Intent(this, AppChoicesActivity::class.java))
         }
@@ -118,7 +122,7 @@ class SettingsActivity : AppCompatActivity() {
 
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) runOnUiThread { if (!isDestroyed) fillVoices() }
+            if (ttsReady) runOnUiThread { if (!isDestroyed) { fillVoices(); fillEngines() } }
         }
     }
 
@@ -163,29 +167,50 @@ class SettingsActivity : AppCompatActivity() {
         })
     }
 
-    /** Speaks a test sentence and explains why there is no sound when something is wrong. */
+    /** Speaks a sample with the engine chosen for this language and explains why there is no sound. */
     private fun testVoice() {
-        val t = tts
-        if (t == null || !ttsReady) {
-            voiceProblem(getString(R.string.voice_no_engine))
-            return
+        val app = applicationContext
+        Toast.makeText(this, R.string.voice_testing, Toast.LENGTH_SHORT).show()
+        Thread {
+            val out = SpeechOutput(app, Prefs(app))
+            val ok = out.awaitReady()
+            val supported = ok && out.languageSupported()
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                when {
+                    !ok -> voiceProblem(getString(R.string.voice_no_engine))
+                    !supported -> voiceProblem(getString(if (prefs.language == "fa") R.string.voice_no_persian else R.string.voice_no_language))
+                    else -> {
+                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+                            Toast.makeText(this, R.string.voice_media_zero, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            if (ok && supported) out.speakAndWait(getString(R.string.voice_test_text))
+            out.shutdown()
+        }.start()
+    }
+
+    private fun fillEngines() {
+        val t = tts ?: return
+        val engines = try { t.engines } catch (_: Exception) { emptyList() }
+        val lang = prefs.language
+        val labels = listOf(getString(R.string.engine_auto)) + engines.map { it.label }
+        val sp = findViewById<Spinner>(R.id.spEngine)
+        sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        sp.setSelection(engines.indexOfFirst { it.name == prefs.ttsEngineFor(lang) } + 1)
+        sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                val name = if (pos == 0) "" else engines[pos - 1].name
+                if (name != prefs.ttsEngineFor(lang)) {
+                    prefs.setTtsEngineFor(lang, name)
+                    Toast.makeText(this@SettingsActivity, R.string.model_restart, Toast.LENGTH_LONG).show()
+                }
+            }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
         }
-        val wanted = if (prefs.language == "fa") Locale("fa", "IR") else Locale.US
-        val r = t.setLanguage(wanted)
-        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            voiceProblem(getString(R.string.voice_no_language))
-            return
-        }
-        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
-            Toast.makeText(this, R.string.voice_media_zero, Toast.LENGTH_LONG).show()
-        }
-        t.setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
-        )
-        t.setSpeechRate(prefs.ttsRate / 100f)
-        val res = t.speak(getString(R.string.voice_test_text), TextToSpeech.QUEUE_FLUSH, null, "kavir-test")
-        if (res == TextToSpeech.ERROR) voiceProblem(getString(R.string.voice_no_engine))
     }
 
     private fun voiceProblem(message: String) {

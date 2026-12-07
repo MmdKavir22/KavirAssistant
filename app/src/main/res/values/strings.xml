@@ -121,7 +121,7 @@
     <string name="btn_clear_notes">Delete all notes</string>
     <string name="btn_help">How to use (commands)</string>
     <string name="help_title">How to use</string>
-    <string name="help_text">WAKE UP\nSay: Hey Kavir or Hello Kavir. It answers Yes, then say your command. Say over at the end to finish faster. Say cancel to stop a question.\n\nCALLS\ncall Pouya\ncall (it asks who)\n\nMESSAGES\nsend message to Pouya saying hello\ntext Pouya (it asks what to write, then asks yes to send)\n\nAPPS\nopen WhatsApp\nopen Chrome\nopen settings\nAdd your own words in Settings, Shortcuts.\n\nPHONE SWITCHES\nturn on Wi-Fi / turn off Wi-Fi\nturn on Bluetooth / turn off Bluetooth\nturn on mobile data / turn off internet\nairplane mode on / off\nlocation on / off, hotspot on / off\nturn on dark mode (any quick settings button by name)\nflashlight on / off\nvolume up / volume down\nsilent mode, vibrate mode, normal mode\ndo not disturb on / off\nThese switches need the Accessibility service (Permissions and system).\n\nTIME\nwhat time is it\nwhat is the date\nset an alarm for seven thirty\nset a timer for five minutes\nremind me to take medicine at five\nremind me in ten minutes to cook\n\nMAPS\nnavigate to airport\nnavigate from my location to airport\ndirections from home to work\nwhere am I\n\nMUSIC\nplay music\npause music\nnext song\nprevious song\nplay Shape of You\n\nCAMERA AND SCREEN\ntake a photo\nrecord a video\ntake a screenshot\n\nNOTES\ntake a note buy milk\ntake a note (it asks what to write)\nread my notes\ndelete notes\n\nSETTINGS PAGES\nopen Bluetooth settings\nopen Wi-Fi settings\nopen battery settings\n\nEXTRAS\nhow much battery\nflip a coin / roll a dice\nwhat is five plus three\nrepeat (says the last answer again)\nQuick settings tile: add the Kavir tile to start and stop the assistant\n\nOTHER\nwhat can you do\nhello\nhow are you\nthank you\ngo to sleep\ngoodbye</string>
+    <string name="help_text">WAKE UP\nSay: Hey Kavir or Hello Kavir. It answers Yes, then say your command. Say over at the end to finish faster. Say cancel to stop a question.\n\nCALLS\ncall Pouya\ncall (it asks who)\n\nMESSAGES\nsend message to Pouya saying hello\ntext Pouya (it asks what to write, then asks yes to send)\n\nAPPS\nopen WhatsApp\nopen Chrome\nopen settings\nAdd your own words in Settings, Shortcuts.\n\nPHONE SWITCHES\nturn on Wi-Fi / turn off Wi-Fi\nturn on Bluetooth / turn off Bluetooth\nturn on mobile data / turn off internet\nairplane mode on / off\nlocation on / off, hotspot on / off\nturn on dark mode (any quick settings button by name)\nflashlight on / off\nvolume up / volume down\nsilent mode, vibrate mode, normal mode\ndo not disturb on / off\nThese switches need the Accessibility service (Permissions and system).\n\nTIME\nwhat time is it\nwhat is the date\nset an alarm for seven thirty\nset a timer for five minutes\nremind me to take medicine at five\nremind me in ten minutes to cook\n\nMAPS\nnavigate to airport\nnavigate from my location to airport\ndirections from home to work\nwhere am I\n\nMUSIC\nplay music\npause music\nnext song\nprevious song\nplay Shape of You\n\nCAMERA AND SCREEN\ntake a photo\nrecord a video\ntake a screenshot\n\nNOTES\ntake a note buy milk\ntake a note (it asks what to write)\nread my notes\ndelete notes\n\nSETTINGS PAGES\nopen Bluetooth settings\nopen Wi-Fi settings\nopen battery settings\n\nCHATS\nread my messages (reads new chat notifications)\nread my last message\nTurn on reading new messages aloud under Settings, Apps for maps, messages...\n\nEXTRAS\nhow much battery\nflip a coin / roll a dice\nwhat is five plus three\nrepeat (says the last answer again)\nQuick settings tile: add the Kavir tile to start and stop the assistant\n\nOTHER\nwhat can you do\nhello\nhow are you\nthank you\ngo to sleep\ngoodbye</string>
     <string name="wake_reply">Say Yes out loud when the wake word is heard (otherwise only a beep)</string>
     <string name="btn_wake_train">Wake word training (teach it your voice)</string>
     <string name="train_title">Wake word training</string>
@@ -185,4 +185,23 @@
     <string name="history_heard">Heard: %1$s</string>
     <string name="history_said">Said: %1$s</string>
     <string name="btn_clear_history">Clear history</string>
+    <string name="btn_switches">Swipe-down panel buttons (your own phrases)</string>
+    <string name="switches_title">Panel buttons</string>
+    <string name="switches_intro">Choose what you say to press a button from the swipe-down panel (Wi-Fi, Bluetooth and so on). Separate several phrases with commas. This needs the Accessibility service. The normal phrases such as turn on Wi-Fi keep working.</string>
+    <string name="switch_on">Say to turn on: %1$s</string>
+    <string name="switch_off">Say to turn off: %1$s</string>
+    <string name="switch_none">(not set)</string>
+    <string name="btn_set_phrases">Set phrases</string>
+    <string name="btn_remove">Remove</string>
+    <string name="btn_add_switch">Add another button</string>
+    <string name="switch_dialog_on">Phrases that turn it ON</string>
+    <string name="switch_dialog_off">Phrases that turn it OFF</string>
+    <string name="switch_add_title">Name of the button exactly as the panel shows it</string>
+    <string name="speech_engine">Speech engine for this language</string>
+    <string name="engine_auto">Automatic</string>
+    <string name="voice_testing">Testing the voice…</string>
+    <string name="voice_no_persian">No installed speech engine can speak Persian. Install one that supports Persian (for example eSpeak NG from Google Play or F-Droid), then choose it under Speech engine.</string>
+    <string name="perm_notifaccess">Notification access (read chats)</string>
+    <string name="perm_notifaccess_d">Lets the assistant read incoming chat messages to you. It keeps only the last 30 messages on the phone and sends them nowhere.</string>
+    <string name="read_aloud">Read new chat messages aloud automatically</string>
 </resources>

@@ -19,7 +19,12 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     private val callVerbs = setOf("call", "calls", "called", "calling", "cool", "coal", "cole", "cull", "col", "gall", "phone", "dial", "ring")
     private val apps = AppResolver(ctx)
     private val sys = SystemActions(ctx)
-    private val extras = ExtraCommands(ctx, sys, contacts, calls, { shortcutFor(it) }, { prefs.shortcuts() }, { prefs.roleApp(it) }, { prefs.smsConfirm })
+    private val extras = ExtraCommands(ctx, sys, contacts, calls, { shortcutFor(it) }, { prefs.shortcuts() }, { prefs.roleApp(it) }, { prefs.smsConfirm }, {
+        QuickSwitches.all(prefs).map { sw ->
+            val (on, off) = prefs.switchRule(sw.key)
+            Triple(sw, WakeWord.variants(on), WakeWord.variants(off))
+        }.filter { it.second.isNotEmpty() || it.third.isNotEmpty() }
+    })
 
     private val fillers = setOf(
         "hey", "hello", "hi", "ok", "okay", "please", "kavir", "can", "could", "would", "you",

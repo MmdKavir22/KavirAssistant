@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.kavir.assistant.AssistantState
@@ -156,6 +157,11 @@ class PermissionsActivity : AppCompatActivity() {
             "access", R.string.perm_access, R.string.perm_access_d,
             { KavirAccessibilityService.isEnabled(this) },
             { screen(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        ),
+        Item(
+            "notifaccess", R.string.perm_notifaccess, R.string.perm_notifaccess_d,
+            { NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName) },
+            { screen(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         )
     )
 

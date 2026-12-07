@@ -94,6 +94,12 @@ class AppChoicesActivity : AppCompatActivity() {
             isChecked = prefs.smsConfirm
             setOnCheckedChangeListener { _, c -> prefs.smsConfirm = c }
         }, lp(32))
+        container.addView(MaterialSwitch(this).apply {
+            setText(R.string.read_aloud)
+            setTextColor(ContextCompat.getColor(this@AppChoicesActivity, R.color.kavir_on_bg))
+            isChecked = prefs.readAloud
+            setOnCheckedChangeListener { _, c -> prefs.readAloud = c }
+        }, lp(16))
     }
 
     private fun choose(role: Role) {

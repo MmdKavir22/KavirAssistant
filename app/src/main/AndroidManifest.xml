@@ -67,6 +67,21 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.SwitchesActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity" />
+
+        <service
+            android:name=".KavirNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <activity
             android:name=".ui.AppChoicesActivity"
             android:exported="false"
             android:parentActivityName=".ui.SettingsActivity" />

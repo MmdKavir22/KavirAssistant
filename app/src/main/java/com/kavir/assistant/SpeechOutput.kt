@@ -11,35 +11,42 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Blocking text-to-speech wrapper (call speakAndWait from a worker thread, never the main thread).
- * If the phone's default speech engine cannot start, it retries with Google's engine.
+ * It tries the engine chosen in Settings for [lang], then the phone's default, then Google's engine.
  */
-class SpeechOutput(context: Context, private val prefs: Prefs) {
+class SpeechOutput(context: Context, private val prefs: Prefs, private val lang: String = prefs.language) {
     private val appCtx = context.applicationContext
     private val ready = CountDownLatch(1)
     @Volatile private var ok = false
     @Volatile private var latch: CountDownLatch? = null
     @Volatile private var tts: TextToSpeech? = null
 
+    private val engines: List<String?> = buildList<String?> {
+        val chosen = prefs.ttsEngineFor(lang)
+        if (chosen.isNotBlank()) add(chosen)
+        add(null)
+        add("com.google.android.tts")
+    }.distinct()
+
     /** True when a speech engine started; false means the assistant cannot make any sound. */
     val isOk: Boolean get() = ok
 
     init {
-        create(null)
+        create(0)
     }
 
-    private fun create(engine: String?) {
+    private fun create(index: Int) {
         tts = TextToSpeech(appCtx, { status ->
             if (status == TextToSpeech.SUCCESS) {
                 ok = true
                 ready.countDown()
-            } else if (engine == null) {
-                try { tts?.shutdown() } catch (_: Exception) {}
-                create("com.google.android.tts")
             } else {
-                ready.countDown()
+                try { tts?.shutdown() } catch (_: Exception) {}
+                if (index + 1 < engines.size) create(index + 1) else ready.countDown()
             }
-        }, engine)
+        }, engines[index])
     }
+
+    private fun locale(): Locale = if (lang == "fa") Locale("fa", "IR") else Locale.US
 
     fun awaitReady(): Boolean {
         ready.await(10, TimeUnit.SECONDS)
@@ -61,9 +68,18 @@ class SpeechOutput(context: Context, private val prefs: Prefs) {
         return ok
     }
 
+    /** Does the engine in use have a voice for this language? */
+    fun languageSupported(): Boolean {
+        val t = tts ?: return false
+        return try {
+            t.isLanguageAvailable(locale()) >= TextToSpeech.LANG_AVAILABLE
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun applyLanguage(t: TextToSpeech) {
-        val wanted = if (prefs.language == "fa") Locale("fa", "IR") else Locale.US
-        val r = t.setLanguage(wanted)
+        val r = t.setLanguage(locale())
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
             // No voice for this language: speak with the engine's default so there is at least sound.
             t.setLanguage(Locale.getDefault())
@@ -73,7 +89,9 @@ class SpeechOutput(context: Context, private val prefs: Prefs) {
     fun speakAndWait(text: String) {
         val t = tts ?: return
         if (!ok || text.isBlank()) return
-        val voice = if (prefs.voiceName.isNotEmpty()) t.voices?.firstOrNull { it.name == prefs.voiceName } else null
+        val voice = if (prefs.voiceName.isNotEmpty()) {
+            t.voices?.firstOrNull { it.name == prefs.voiceName && it.locale.language == lang }
+        } else null
         if (voice != null) t.voice = voice else applyLanguage(t)
         t.setSpeechRate(prefs.ttsRate / 100f)
         val done = CountDownLatch(1)

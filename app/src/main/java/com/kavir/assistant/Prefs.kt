@@ -140,6 +140,41 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("smsConfirm", true)
         set(v) { sp.edit().putBoolean("smsConfirm", v).apply() }
 
+    /** Speech engine (package name) chosen for a language; empty = automatic. */
+    fun ttsEngineFor(lang: String): String = sp.getString("ttsEngine_$lang", "") ?: ""
+
+    fun setTtsEngineFor(lang: String, pkg: String) {
+        sp.edit().putString("ttsEngine_$lang", pkg).apply()
+    }
+
+    /** Read new chat messages aloud as they arrive. */
+    var readAloud: Boolean
+        get() = sp.getBoolean("readAloud", false)
+        set(v) { sp.edit().putBoolean("readAloud", v).apply() }
+
+    /** Your own phrases for quick settings buttons. Lines: key<TAB>on phrases<TAB>off phrases. */
+    fun switchRule(key: String): Pair<String, String> {
+        for (l in (sp.getString("switchRules", "") ?: "").lines()) {
+            val p = l.split("\t")
+            if (p.size == 3 && p[0] == key) return p[1] to p[2]
+        }
+        return "" to ""
+    }
+
+    fun setSwitchRule(key: String, on: String, off: String) {
+        val clean = { s: String -> s.replace('\t', ' ').replace('\n', ' ').trim() }
+        val rest = (sp.getString("switchRules", "") ?: "").lines().filter { it.isNotBlank() && !it.startsWith("$key\t") }
+        sp.edit().putString("switchRules", (rest + "$key\t${clean(on)}\t${clean(off)}").joinToString("\n")).apply()
+    }
+
+    /** Buttons you added yourself, by the name the swipe-down panel shows. */
+    fun customSwitches(): List<String> =
+        (sp.getString("customSwitches", "") ?: "").lines().map { it.trim() }.filter { it.isNotEmpty() }
+
+    fun setCustomSwitches(list: List<String>) {
+        sp.edit().putString("customSwitches", list.joinToString("\n")).apply()
+    }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

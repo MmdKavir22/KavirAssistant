@@ -118,6 +118,18 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/btn_test_voice" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/speech_engine"
+            android:textColor="@color/kavir_muted" />
+
+        <Spinner
+            android:id="@+id/spEngine"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
         <TextView
             android:id="@+id/tvSpeed"
             android:layout_width="match_parent"
@@ -186,6 +198,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="@string/btn_shortcuts" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSwitches"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_switches" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAppChoices"
             style="@style/Widget.Material3.Button.OutlinedButton"
