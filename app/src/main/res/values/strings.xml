@@ -154,4 +154,16 @@
     <string name="update_install_failed">Installation failed. Try again.</string>
     <string name="update_conflict">This update was signed with a different key. Uninstall the old app once, then install the newest APK manually.</string>
     <string name="update_notification">New version %1$s is available. Tap to update.</string>
+    <string name="btn_test_voice">Test voice (play a sample)</string>
+    <string name="voice_test_text">Hello, I am Kavir. Can you hear me?</string>
+    <string name="voice_no_engine">The assistant cannot speak: no speech engine is working. Install or enable Google Speech Services or Samsung text-to-speech in the voice settings, then try again.</string>
+    <string name="voice_no_language">The speech engine has no voice for this language. Open the voice settings and download it.</string>
+    <string name="voice_media_zero">Media volume is zero. Raise it with the volume buttons.</string>
+    <string name="btn_voice_settings">Open voice settings</string>
+    <string name="btn_model_better">Download the more accurate English model (about 130 MB)</string>
+    <string name="model_better_on">The accurate English model is active.</string>
+    <string name="model_small_on">The small fast English model is active.</string>
+    <string name="btn_model_small">Switch to the small fast model</string>
+    <string name="btn_model_big">Switch to the accurate model</string>
+    <string name="model_restart">Stop and start the assistant to apply this.</string>
 </resources>

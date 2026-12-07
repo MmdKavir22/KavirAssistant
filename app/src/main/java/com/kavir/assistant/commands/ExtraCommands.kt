@@ -517,22 +517,23 @@ class ExtraCommands(
             }
         )
 
+    /** Opens the Messages app with the contact and text filled in, then presses Send when it can. */
     private fun sendSms(e: PhoneEntry, body: String, loc: Loc): Response {
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-            try {
-                @Suppress("DEPRECATION")
-                val sm = if (Build.VERSION.SDK_INT >= 31) ctx.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-                sm.sendMultipartTextMessage(e.number, null, sm.divideMessage(body), null, null)
-                return Response(loc.t("Message sent to ${e.name}.", "پیام برای ${e.name} ارسال شد."))
-            } catch (_: Exception) {
-                // fall through to the messaging app
-            }
-        }
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(e.number))).putExtra("sms_body", body)
         val direct = ActivityLauncher.launch(ctx, intent, loc.t("Messages", "پیام‌ها"))
+        if (!direct) {
+            return Response(loc.t("Tap the notification to open Messages for ${e.name}.", "برای باز کردن پیام‌ها برای ${e.name} روی اعلان بزنید."))
+        }
+        val svc = KavirAccessibilityService.instance
+        val labels = listOf("Send", "Send SMS", "Send message", "Send MMS", "ارسال", "ارسال پیامک")
+        if (svc != null && svc.clickExact(labels, 6000)) {
+            return Response(loc.t("Message sent to ${e.name}.", "پیام برای ${e.name} ارسال شد."))
+        }
         return Response(
-            if (direct) loc.t("The SMS permission is missing, so I opened the messages app. Press send.", "اجازه پیامک داده نشده، پس برنامه پیام را باز کردم. ارسال را بزنید.")
-            else loc.t("Tap the notification to finish the message.", "برای تکمیل پیام روی اعلان بزنید.")
+            loc.t(
+                "Messages is open with your text for ${e.name}. Press send.",
+                "برنامه پیام‌ها با متن شما برای ${e.name} باز است. ارسال را بزنید."
+            )
         )
     }
 }

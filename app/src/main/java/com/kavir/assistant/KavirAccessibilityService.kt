@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -53,6 +54,41 @@ class KavirAccessibilityService : AccessibilityService() {
         } finally {
             performGlobalAction(GLOBAL_ACTION_BACK)
         }
+    }
+
+    /** Waits up to [timeoutMs] for a button whose text or description equals one of [labels], then presses it. */
+    fun clickExact(labels: List<String>, timeoutMs: Long): Boolean {
+        val wanted = labels.map { it.lowercase() }
+        val end = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < end) {
+            Thread.sleep(400)
+            val root = rootInActiveWindow ?: continue
+            val node = findExact(root, wanted) ?: continue
+            if (pressUp(node)) return true
+        }
+        return false
+    }
+
+    private fun findExact(root: AccessibilityNodeInfo, wanted: List<String>): AccessibilityNodeInfo? {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val n = queue.removeFirst()
+            val text = (n.text ?: "").toString().trim().lowercase()
+            val desc = (n.contentDescription ?: "").toString().trim().lowercase()
+            if (text in wanted || desc in wanted) return n
+            for (i in 0 until n.childCount) n.getChild(i)?.let { queue.add(it) }
+        }
+        return null
+    }
+
+    private fun pressUp(start: AccessibilityNodeInfo): Boolean {
+        var c: AccessibilityNodeInfo? = start
+        while (c != null) {
+            if (c.isClickable && c.isEnabled && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+            c = c.parent
+        }
+        return false
     }
 
     private fun findTile(root: AccessibilityNodeInfo, labels: List<String>): AccessibilityNodeInfo? {

@@ -123,6 +123,11 @@ class Prefs(context: Context) {
         get() = sp.getLong("notifiedUpdateCode", 0)
         set(v) { sp.edit().putLong("notifiedUpdateCode", v).apply() }
 
+    /** Use the larger, more accurate English speech model when it is installed. */
+    var betterModel: Boolean
+        get() = sp.getBoolean("betterModel", true)
+        set(v) { sp.edit().putBoolean("betterModel", v).apply() }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

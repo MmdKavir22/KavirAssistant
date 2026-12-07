@@ -154,4 +154,16 @@
     <string name="update_install_failed">نصب ناموفق بود. دوباره امتحان کنید.</string>
     <string name="update_conflict">این نسخه با کلید امضای دیگری ساخته شده. یک بار برنامه قدیمی را حذف کنید و جدیدترین APK را دستی نصب کنید.</string>
     <string name="update_notification">نسخه جدید %1$s موجود است. برای به‌روزرسانی لمس کنید.</string>
+    <string name="btn_test_voice">تست صدا (پخش نمونه)</string>
+    <string name="voice_test_text">سلام، من کویر هستم. صدایم را می‌شنوید؟</string>
+    <string name="voice_no_engine">دستیار نمی‌تواند صحبت کند: هیچ موتور گفتاری کار نمی‌کند. در تنظیمات صدا، Google Speech Services یا تبدیل متن به گفتار سامسونگ را نصب یا فعال کنید و دوباره امتحان کنید.</string>
+    <string name="voice_no_language">موتور گفتار برای این زبان صدایی ندارد. تنظیمات صدا را باز کنید و آن را دانلود کنید.</string>
+    <string name="voice_media_zero">صدای رسانه صفر است. با دکمه‌های صدا بالا ببریدش.</string>
+    <string name="btn_voice_settings">باز کردن تنظیمات صدا</string>
+    <string name="btn_model_better">دانلود مدل دقیق‌تر انگلیسی (حدود ۱۳۰ مگابایت)</string>
+    <string name="model_better_on">مدل دقیق انگلیسی فعال است.</string>
+    <string name="model_small_on">مدل کوچک و سریع انگلیسی فعال است.</string>
+    <string name="btn_model_small">رفتن به مدل کوچک و سریع</string>
+    <string name="btn_model_big">رفتن به مدل دقیق</string>
+    <string name="model_restart">برای اعمال، دستیار را متوقف و دوباره شروع کنید.</string>
 </resources>

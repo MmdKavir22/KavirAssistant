@@ -15,19 +15,31 @@ import java.util.zip.ZipInputStream
 object ModelManager {
     private val urls = mapOf(
         "en" to "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
-        "fa" to "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip"
+        "fa" to "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip",
+        "en-large" to "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
     )
 
     fun dir(ctx: Context, lang: String): File =
         File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "models/$lang")
 
-    fun isInstalled(ctx: Context, lang: String): Boolean =
-        File(dir(ctx, lang), "conf/model.conf").exists()
+    private fun hasModel(ctx: Context, key: String): Boolean =
+        File(dir(ctx, key), "conf/model.conf").exists()
 
+    fun isInstalled(ctx: Context, lang: String): Boolean =
+        hasModel(ctx, lang) || (lang == "en" && hasModel(ctx, "en-large"))
+
+    fun hasLargeEnglish(ctx: Context): Boolean = hasModel(ctx, "en-large")
+
+    /** Loads the accurate English model when chosen and installed, otherwise the normal one. */
     fun load(ctx: Context, lang: String): Model? {
-        if (!isInstalled(ctx, lang)) return null
+        val key = when {
+            lang == "en" && Prefs(ctx).betterModel && hasModel(ctx, "en-large") -> "en-large"
+            hasModel(ctx, lang) -> lang
+            lang == "en" && hasModel(ctx, "en-large") -> "en-large"
+            else -> return null
+        }
         LibVosk.setLogLevel(LogLevel.WARNINGS)
-        return Model(dir(ctx, lang).absolutePath)
+        return Model(dir(ctx, key).absolutePath)
     }
 
     /** Blocking. Returns null on success, otherwise an error message. Call from a background thread. */

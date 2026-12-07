@@ -91,7 +91,7 @@ class PermissionsActivity : AppCompatActivity() {
     private fun runtimePerms(): List<String> {
         val list = mutableListOf(
             Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS,
-            Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS
+            Manifest.permission.CALL_PHONE
         )
         if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
         return list
@@ -111,8 +111,7 @@ class PermissionsActivity : AppCompatActivity() {
         val list = mutableListOf(
             Item("mic", R.string.perm_mic, R.string.perm_mic_d, { has(Manifest.permission.RECORD_AUDIO) }, { request(Manifest.permission.RECORD_AUDIO) }),
             Item("contacts", R.string.perm_contacts, R.string.perm_contacts_d, { has(Manifest.permission.READ_CONTACTS) }, { request(Manifest.permission.READ_CONTACTS) }),
-            Item("phone", R.string.perm_phone, R.string.perm_phone_d, { has(Manifest.permission.CALL_PHONE) }, { request(Manifest.permission.CALL_PHONE) }),
-            Item("sms", R.string.perm_sms, R.string.perm_sms_d, { has(Manifest.permission.SEND_SMS) }, { request(Manifest.permission.SEND_SMS) })
+            Item("phone", R.string.perm_phone, R.string.perm_phone_d, { has(Manifest.permission.CALL_PHONE) }, { request(Manifest.permission.CALL_PHONE) })
         )
         if (Build.VERSION.SDK_INT >= 33) {
             list.add(Item("notif", R.string.perm_notif, R.string.perm_notif_d, { has(Manifest.permission.POST_NOTIFICATIONS) }, { request(Manifest.permission.POST_NOTIFICATIONS) }))
@@ -214,17 +213,16 @@ class PermissionsActivity : AppCompatActivity() {
 
     // ---------- speech model ----------
 
-    private fun downloadModel() {
+    private fun downloadModel(key: String = Prefs(this).language) {
         if (busy) return
         busy = true
         render()
-        val lang = Prefs(this).language
         val app = applicationContext
         Thread {
-            val err = ModelManager.download(app, lang) { p ->
+            val err = ModelManager.download(app, key) { p ->
                 runOnUiThread { if (!isDestroyed) modelView?.text = getString(R.string.downloading, p) }
             }
-            finishModelJob(err)
+            finishModelJob(err, key)
         }.start()
     }
 
@@ -245,9 +243,10 @@ class PermissionsActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun finishModelJob(err: String?) {
+    private fun finishModelJob(err: String?, key: String = "") {
         runOnUiThread {
             busy = false
+            if (err == null && key == "en-large") Prefs(this).betterModel = true
             if (isDestroyed) return@runOnUiThread
             Toast.makeText(
                 this,
@@ -296,6 +295,19 @@ class PermissionsActivity : AppCompatActivity() {
         container.addView(outlined(R.string.btn_import) {
             importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }.apply { isEnabled = !busy }, lp(top = 8))
+        val p = Prefs(this)
+        if (p.language == "en") {
+            if (!ModelManager.hasLargeEnglish(this)) {
+                container.addView(outlined(R.string.btn_model_better) { downloadModel("en-large") }.apply { isEnabled = !busy }, lp(top = 8))
+            } else {
+                container.addView(text(getString(if (p.betterModel) R.string.model_better_on else R.string.model_small_on), 14f, R.color.kavir_on_bg, top = 8))
+                container.addView(outlined(if (p.betterModel) R.string.btn_model_small else R.string.btn_model_big) {
+                    p.betterModel = !p.betterModel
+                    Toast.makeText(this, R.string.model_restart, Toast.LENGTH_LONG).show()
+                    render()
+                }, lp(top = 8))
+            }
+        }
         container.addView(outlined(R.string.btn_samsung) {
             AlertDialog.Builder(this)
                 .setTitle(R.string.samsung_title)

@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.ToneGenerator
+import android.media.audiofx.AutomaticGainControl
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -60,6 +61,7 @@ class KavirService : Service() {
     @Volatile private var activateNow = false
     @Volatile private var oneShot = false
     private var lastNotifState: AssistantState? = null
+    private var agc: AutomaticGainControl? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -255,7 +257,7 @@ class KavirService : Service() {
                         woke = true
                     }
                     if (!woke) {
-                        post(AssistantState.SLEEPING)
+                        post(AssistantState.SLEEPING, if (speech.isOk) "" else getString(R.string.voice_no_engine))
                         woke = listenForWake(rec, wakeRec, buf, variants)
                     }
                     if (!running) break
@@ -298,6 +300,7 @@ class KavirService : Service() {
                 } finally {
                     try { rec.stop() } catch (_: Exception) {}
                     rec.release()
+                    releaseEffects()
                 }
             } catch (e: InterruptedException) {
                 break
@@ -326,6 +329,11 @@ class KavirService : Service() {
         }
     }
 
+    private fun releaseEffects() {
+        try { agc?.release() } catch (_: Exception) {}
+        agc = null
+    }
+
     private fun openRecord(): AudioRecord? {
         val min = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return null
@@ -336,6 +344,12 @@ class KavirService : Service() {
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
             return null
+        }
+        // Automatic gain control lifts quiet speech, which helps the recogniser with a distant voice.
+        releaseEffects()
+        try {
+            if (AutomaticGainControl.isAvailable()) agc = AutomaticGainControl.create(rec.audioSessionId)
+        } catch (_: Exception) {
         }
         return rec
     }

@@ -1,6 +1,10 @@
 package com.kavir.assistant.ui
 
 import android.app.Activity
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import java.util.Locale
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -37,6 +41,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var etAliases: EditText
     private var tts: TextToSpeech? = null
     private var voices: List<Voice> = emptyList()
+    @Volatile private var ttsReady = false
 
     private val pickLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -103,8 +108,11 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, PermissionsActivity::class.java))
         }
 
+        findViewById<MaterialButton>(R.id.btnTestVoice).setOnClickListener { testVoice() }
+
         tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) runOnUiThread { if (!isDestroyed) fillVoices() }
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) runOnUiThread { if (!isDestroyed) fillVoices() }
         }
     }
 
@@ -147,6 +155,45 @@ class SettingsActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
+    }
+
+    /** Speaks a test sentence and explains why there is no sound when something is wrong. */
+    private fun testVoice() {
+        val t = tts
+        if (t == null || !ttsReady) {
+            voiceProblem(getString(R.string.voice_no_engine))
+            return
+        }
+        val wanted = if (prefs.language == "fa") Locale("fa", "IR") else Locale.US
+        val r = t.setLanguage(wanted)
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            voiceProblem(getString(R.string.voice_no_language))
+            return
+        }
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+            Toast.makeText(this, R.string.voice_media_zero, Toast.LENGTH_LONG).show()
+        }
+        t.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+        )
+        t.setSpeechRate(prefs.ttsRate / 100f)
+        val res = t.speak(getString(R.string.voice_test_text), TextToSpeech.QUEUE_FLUSH, null, "kavir-test")
+        if (res == TextToSpeech.ERROR) voiceProblem(getString(R.string.voice_no_engine))
+    }
+
+    private fun voiceProblem(message: String) {
+        AlertDialog.Builder(this)
+            .setMessage(message)
+            .setPositiveButton(R.string.btn_voice_settings) { _, _ ->
+                try {
+                    startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+                } catch (_: Exception) {
+                    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun fillVoices() {
