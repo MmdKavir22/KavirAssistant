@@ -62,6 +62,12 @@ class SettingsActivity : AppCompatActivity() {
         val swGreeting = findViewById<MaterialSwitch>(R.id.swGreeting)
         swGreeting.isChecked = prefs.wakeNeedsGreeting
         swGreeting.setOnCheckedChangeListener { _, c -> prefs.wakeNeedsGreeting = c }
+        val swEnglish = findViewById<MaterialSwitch>(R.id.swEnglishReplies)
+        swEnglish.isChecked = prefs.englishReplies
+        swEnglish.setOnCheckedChangeListener { _, c ->
+            prefs.englishReplies = c
+            Toast.makeText(this, R.string.model_restart, Toast.LENGTH_LONG).show()
+        }
         val swReply = findViewById<MaterialSwitch>(R.id.swReply)
         swReply.isChecked = prefs.wakeReply
         swReply.setOnCheckedChangeListener { _, c -> prefs.wakeReply = c }

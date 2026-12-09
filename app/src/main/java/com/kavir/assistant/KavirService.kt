@@ -202,10 +202,11 @@ class KavirService : Service() {
             wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
-            var voice = SpeechOutput(this, prefs)
-            voice.awaitReady()
-            if (lang == "fa") {
+            var voice: SpeechOutput
+            if (lang == "fa" && !prefs.englishReplies) {
                 // No Persian voice on the phone: answer in English instead of staying silent.
+                voice = SpeechOutput(this, prefs)
+                voice.awaitReady()
                 val persianOk = voice.isOk && voice.languageSupported()
                 prefs.replyEnglish = !persianOk
                 if (!persianOk && voice.isOk) {
@@ -214,7 +215,10 @@ class KavirService : Service() {
                     voice.awaitReady()
                 }
             } else {
-                prefs.replyEnglish = false
+                // Persian speech with English answers (chosen in Settings), or plain English.
+                prefs.replyEnglish = lang == "fa"
+                voice = SpeechOutput(this, prefs)
+                voice.awaitReady()
             }
             speech = voice
             mainLoop(wakeRec, cmdRec, router, voice, variants, Loc(prefs.speakLang()))

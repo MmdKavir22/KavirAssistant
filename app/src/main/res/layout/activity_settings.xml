@@ -100,6 +100,14 @@
             android:id="@+id/spLanguage"
             android:layout_width="match_parent"
             android:layout_height="48dp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swEnglishReplies"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/english_replies"
+            android:textColor="@color/kavir_on_bg" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -109,6 +109,33 @@ object TimeParser {
         "second" to 1, "seconds" to 1, "sec" to 1, "secs" to 1, "ثانیه" to 1
     )
 
+    /** Timer wording: "4:30", "4 and a half", "4 نیم", "نیم ساعت", "ربع", or just "5" (minutes). */
+    fun parseTimerSeconds(text: String): Int? {
+        val tokens = text.split(" ").filter { it.isNotEmpty() }
+        for (tk in tokens) {
+            val m = Regex("^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$").find(tk) ?: continue
+            val a = m.groupValues[1].toInt()
+            val b = m.groupValues[2].toInt()
+            val c = m.groupValues[3]
+            val total = if (c.isEmpty()) a * 60 + b else a * 3600 + b * 60 + c.toInt()
+            return if (total > 0) total.coerceAtMost(86400) else null
+        }
+        val nums = Numbers.find(tokens)
+        val unit = tokens.firstNotNullOfOrNull { unitSeconds[it] } ?: 60
+        val hasUnit = tokens.any { unitSeconds.containsKey(it) }
+        if (tokens.contains("ربع")) {
+            val q = nums.firstOrNull()?.value ?: 1
+            return (q * 900).coerceAtMost(86400)
+        }
+        if (tokens.contains("نیم") || tokens.contains("half")) {
+            val base = nums.firstOrNull()?.value ?: 0
+            return ((base + 0.5) * unit).toInt().coerceAtMost(86400)
+        }
+        parseDurationSeconds(text)?.let { return it }
+        if (!hasUnit) nums.firstOrNull()?.let { return (it.value * 60).coerceIn(1, 86400) }
+        return null
+    }
+
     /** Parses "five minutes", "one hour thirty minutes", "an hour", "half an hour". */
     fun parseDurationSeconds(text: String): Int? {
         val tokens = text.split(" ")

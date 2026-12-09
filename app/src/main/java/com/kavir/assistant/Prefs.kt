@@ -183,6 +183,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("replyEnglish", false)
         set(v) { sp.edit().putBoolean("replyEnglish", v).apply() }
 
+    /** Talk Persian, hear (and read) answers in English. */
+    var englishReplies: Boolean
+        get() = sp.getBoolean("englishReplies", false)
+        set(v) { sp.edit().putBoolean("englishReplies", v).apply() }
+
     /** The language answers are written and spoken in. */
     fun speakLang(): String = if (replyEnglish) "en" else language
 

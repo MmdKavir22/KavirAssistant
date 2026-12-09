@@ -311,9 +311,9 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     }
 
     private fun setTimer(t: String, loc: Loc): Response {
-        val sec = TimeParser.parseDurationSeconds(t)
+        val sec = TimeParser.parseTimerSeconds(t)
             ?: return Response(loc.t("For how long?", "برای چه مدت؟"), Pending { ans ->
-                val s = TimeParser.parseDurationSeconds(ans)
+                val s = TimeParser.parseTimerSeconds(ans)
                 if (s == null) Response(loc.t("Sorry, I didn't get the duration.", "متأسفم، مدت را متوجه نشدم.")) else startTimer(s, loc)
             })
         return startTimer(sec, loc)
