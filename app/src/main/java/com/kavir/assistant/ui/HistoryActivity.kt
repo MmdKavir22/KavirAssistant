@@ -46,8 +46,15 @@ class HistoryActivity : AppCompatActivity() {
             }
         }
         container.addView(body)
-        if (rows.isEmpty()) return
         val gap = (16 * resources.displayMetrics.density).toInt()
+        container.addView(MaterialButton(this).apply {
+            setText(R.string.btn_forget_learned)
+            setOnClickListener {
+                com.kavir.assistant.Prefs(this@HistoryActivity).clearLearned()
+                android.widget.Toast.makeText(this@HistoryActivity, R.string.saved, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = gap })
+        if (rows.isEmpty()) return
         container.addView(MaterialButton(this).apply {
             setText(R.string.btn_clear_history)
             setOnClickListener {

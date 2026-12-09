@@ -186,6 +186,24 @@ class Prefs(context: Context) {
     /** The language answers are written and spoken in. */
     fun speakLang(): String = if (replyEnglish) "en" else language
 
+    /** Phrasing the assistant learned from your confirmations. Lines: heard<TAB>command (newest last). */
+    fun learnedCommand(heard: String): String? {
+        for (l in (sp.getString("learned", "") ?: "").lines()) {
+            val p = l.split("\t")
+            if (p.size == 2 && p[0] == heard) return p[1]
+        }
+        return null
+    }
+
+    fun saveLearned(heard: String, command: String) {
+        val rest = (sp.getString("learned", "") ?: "").lines().filter { it.isNotBlank() && !it.startsWith("$heard\t") }
+        sp.edit().putString("learned", (rest + "$heard\t$command").takeLast(200).joinToString("\n")).apply()
+    }
+
+    fun clearLearned() {
+        sp.edit().remove("learned").apply()
+    }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

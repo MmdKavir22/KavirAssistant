@@ -63,6 +63,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             return Response(loc.t("Yes?", "بله؟"), Pending { ans -> handle(ans, null) })
         }
         t = IntentNormalizer.normalize(t)
+        prefs.learnedCommand(t)?.let { t = it } // phrasing you confirmed before
         val p = " $t "
         val sleepList = WakeWord.variants(prefs.sleepPhrasesFor(prefs.language))
         if (sleepList.any { p.contains(" $it ") }) {
@@ -149,6 +150,25 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (any("weather", "news", "search", "google", "internet", "آب و هوا", "خبر", "جستجو")) {
             return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."))
         }
+        // Free wording: match the sentence to the closest known command, and ask when unsure.
+        IntentClassifier.classify(t)?.let { r ->
+            if (r.command != t) {
+                val heard = t
+                if (r.score >= 0.92) return route(r.command, null)
+                return Response(
+                    loc.t("Do you mean: ${r.command}? Say yes.", "منظورتان این است: ${r.command}؟ بگویید بله."),
+                    Pending { ans ->
+                        if (Choice.isYes(ans)) {
+                            prefs.saveLearned(heard, r.command)
+                            route(r.command, null)
+                        } else {
+                            Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+                        }
+                    }
+                )
+            }
+        }
+
         // No command matched: if it sounds like one of the saved contact shortcuts, offer to call it.
         if (words.size <= 3) {
             val sc = shortcutFor(t)
