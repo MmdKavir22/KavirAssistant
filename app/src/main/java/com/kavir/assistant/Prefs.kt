@@ -209,6 +209,18 @@ class Prefs(context: Context) {
         sp.edit().remove("learned").apply()
     }
 
+    /** Which downloaded speech model to use for a language (a ModelManager id); empty = automatic. */
+    fun activeModel(lang: String): String = sp.getString("activeModel_$lang", "") ?: ""
+
+    fun setActiveModel(lang: String, id: String) {
+        sp.edit().putString("activeModel_$lang", id).apply()
+    }
+
+    /** Listen through a connected Bluetooth headset's microphone. */
+    var useBluetooth: Boolean
+        get() = sp.getBoolean("useBluetooth", true)
+        set(v) { sp.edit().putBoolean("useBluetooth", v).apply() }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

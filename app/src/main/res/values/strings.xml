@@ -207,4 +207,22 @@
     <string name="voice_persian_missing">No Persian voice is installed, so answers are spoken in English. Choose a Persian speech engine in Settings to hear Persian.</string>
     <string name="btn_forget_learned">Forget the phrasing I taught it</string>
     <string name="english_replies">Answer in English even when I speak Persian</string>
+    <string name="btn_models">Speech models (download or delete)</string>
+    <string name="models_title">Speech models</string>
+    <string name="models_intro">Download the models you want and delete the ones you do not need. Bigger models understand you better but use more storage, memory and battery. Stop and start the assistant after changing.</string>
+    <string name="models_lang_en">English</string>
+    <string name="models_lang_fa">Persian</string>
+    <string name="model_line">About %1$d MB</string>
+    <string name="model_state_active">✔ In use</string>
+    <string name="model_state_installed">Downloaded</string>
+    <string name="model_state_none">Not downloaded</string>
+    <string name="model_large_warn">Very large. May be slow or crash on this phone.</string>
+    <string name="btn_dl">Download</string>
+    <string name="btn_del">Delete</string>
+    <string name="btn_use_model">Use this one</string>
+    <string name="model_delete_confirm">Delete %1$s? You can download it again later.</string>
+    <string name="model_deleted">Deleted.</string>
+    <string name="perm_bt">Bluetooth headset</string>
+    <string name="perm_bt_d">Lets the assistant use the microphone of your Bluetooth headset and hear you through it.</string>
+    <string name="use_bluetooth">Listen through the Bluetooth headset microphone when connected (music may sound worse while this is on)</string>
 </resources>

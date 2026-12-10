@@ -95,6 +95,7 @@ class PermissionsActivity : AppCompatActivity() {
             Manifest.permission.CALL_PHONE
         )
         if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 31) list.add(Manifest.permission.BLUETOOTH_CONNECT)
         return list
     }
 
@@ -116,6 +117,9 @@ class PermissionsActivity : AppCompatActivity() {
         )
         if (Build.VERSION.SDK_INT >= 33) {
             list.add(Item("notif", R.string.perm_notif, R.string.perm_notif_d, { has(Manifest.permission.POST_NOTIFICATIONS) }, { request(Manifest.permission.POST_NOTIFICATIONS) }))
+        }
+        if (Build.VERSION.SDK_INT >= 31) {
+            list.add(Item("bt", R.string.perm_bt, R.string.perm_bt_d, { has(Manifest.permission.BLUETOOTH_CONNECT) }, { request(Manifest.permission.BLUETOOTH_CONNECT) }))
         }
         return list
     }
@@ -301,19 +305,9 @@ class PermissionsActivity : AppCompatActivity() {
         container.addView(outlined(R.string.btn_import) {
             importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }.apply { isEnabled = !busy }, lp(top = 8))
-        val p = Prefs(this)
-        if (p.language == "en") {
-            if (!ModelManager.hasLargeEnglish(this)) {
-                container.addView(outlined(R.string.btn_model_better) { downloadModel("en-large") }.apply { isEnabled = !busy }, lp(top = 8))
-            } else {
-                container.addView(text(getString(if (p.betterModel) R.string.model_better_on else R.string.model_small_on), 14f, R.color.kavir_on_bg, top = 8))
-                container.addView(outlined(if (p.betterModel) R.string.btn_model_small else R.string.btn_model_big) {
-                    p.betterModel = !p.betterModel
-                    Toast.makeText(this, R.string.model_restart, Toast.LENGTH_LONG).show()
-                    render()
-                }, lp(top = 8))
-            }
-        }
+        container.addView(outlined(R.string.btn_models) {
+            startActivity(Intent(this, ModelsActivity::class.java))
+        }, lp(top = 8))
         container.addView(outlined(R.string.btn_samsung) {
             AlertDialog.Builder(this)
                 .setTitle(R.string.samsung_title)

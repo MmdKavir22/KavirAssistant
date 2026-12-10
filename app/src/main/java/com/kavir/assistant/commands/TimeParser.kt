@@ -124,8 +124,16 @@ object TimeParser {
         val unit = tokens.firstNotNullOfOrNull { unitSeconds[it] } ?: 60
         val hasUnit = tokens.any { unitSeconds.containsKey(it) }
         if (tokens.contains("ربع")) {
-            val q = nums.firstOrNull()?.value ?: 1
-            return (q * 900).coerceAtMost(86400)
+            val q = nums.firstOrNull()?.value
+            val total = when {
+                // "ربع ساعت" = 15 minutes, "یک ساعت و ربع" = 1 h 15 min, "ربع دقیقه" = 15 seconds
+                hasUnit -> (((q ?: 0) + 0.25) * unit).toInt()
+                // "4 ربع" = 4 minutes 15 seconds
+                q != null && q >= 2 -> q * 60 + 15
+                // "یک ربع" or just "ربع" = 15 minutes
+                else -> 900
+            }
+            return total.coerceAtMost(86400)
         }
         if (tokens.contains("نیم") || tokens.contains("half")) {
             val base = nums.firstOrNull()?.value ?: 0

@@ -11,43 +11,68 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.ZipInputStream
 
-/** Locates, downloads and imports Vosk models. Models live in app-private storage. */
+/** Locates, downloads, imports and deletes Vosk speech models. Models live in app-private storage. */
 object ModelManager {
-    private val urls = mapOf(
-        "en" to "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
-        "fa" to "https://alphacephei.com/vosk/models/vosk-model-small-fa-0.42.zip",
-        "en-large" to "https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip"
+    /** [id] is also the folder name. Sizes are approximate download sizes. */
+    data class ModelInfo(
+        val id: String,
+        val lang: String,
+        val title: String,
+        val sizeMb: Int,
+        val url: String,
+        val large: Boolean = false
     )
 
-    fun dir(ctx: Context, lang: String): File =
-        File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "models/$lang")
+    private const val BASE = "https://alphacephei.com/vosk/models/"
 
-    private fun hasModel(ctx: Context, key: String): Boolean =
-        File(dir(ctx, key), "conf/model.conf").exists()
+    val catalog = listOf(
+        ModelInfo("en", "en", "English small (US), fast", 40, BASE + "vosk-model-small-en-us-0.15.zip"),
+        ModelInfo("en-large", "en", "English medium (US), more accurate", 128, BASE + "vosk-model-en-us-0.22-lgraph.zip"),
+        ModelInfo("en-in-small", "en", "English small (Indian accent)", 36, BASE + "vosk-model-small-en-in-0.4.zip"),
+        ModelInfo("en-full", "en", "English full (US), most accurate", 1800, BASE + "vosk-model-en-us-0.22.zip", true),
+        ModelInfo("fa", "fa", "Persian small, fast", 53, BASE + "vosk-model-small-fa-0.42.zip"),
+        ModelInfo("fa-large", "fa", "Persian large", 1000, BASE + "vosk-model-fa-0.5.zip", true)
+    )
 
-    fun isInstalled(ctx: Context, lang: String): Boolean =
-        hasModel(ctx, lang) || (lang == "en" && hasModel(ctx, "en-large"))
+    fun dir(ctx: Context, id: String): File =
+        File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "models/$id")
 
-    fun hasLargeEnglish(ctx: Context): Boolean = hasModel(ctx, "en-large")
+    fun isDownloaded(ctx: Context, id: String): Boolean =
+        File(dir(ctx, id), "conf/model.conf").exists()
 
-    /** Loads the accurate English model when chosen and installed, otherwise the normal one. */
+    /** The model that will be used for [lang]: your choice, else the best one installed. */
+    fun activeId(ctx: Context, lang: String): String? {
+        val prefs = Prefs(ctx)
+        val chosen = prefs.activeModel(lang)
+        if (chosen.isNotEmpty() && isDownloaded(ctx, chosen)) return chosen
+        if (lang == "en" && prefs.betterModel && isDownloaded(ctx, "en-large")) return "en-large"
+        return catalog.firstOrNull { it.lang == lang && isDownloaded(ctx, it.id) }?.id
+    }
+
+    fun isInstalled(ctx: Context, lang: String): Boolean = activeId(ctx, lang) != null
+
+    fun hasLargeEnglish(ctx: Context): Boolean = isDownloaded(ctx, "en-large")
+
     fun load(ctx: Context, lang: String): Model? {
-        val key = when {
-            lang == "en" && Prefs(ctx).betterModel && hasModel(ctx, "en-large") -> "en-large"
-            hasModel(ctx, lang) -> lang
-            lang == "en" && hasModel(ctx, "en-large") -> "en-large"
-            else -> return null
-        }
+        val id = activeId(ctx, lang) ?: return null
         LibVosk.setLogLevel(LogLevel.WARNINGS)
-        return Model(dir(ctx, key).absolutePath)
+        return Model(dir(ctx, id).absolutePath)
+    }
+
+    fun delete(ctx: Context, id: String) {
+        dir(ctx, id).deleteRecursively()
+        val info = catalog.firstOrNull { it.id == id } ?: return
+        val prefs = Prefs(ctx)
+        if (prefs.activeModel(info.lang) == id) prefs.setActiveModel(info.lang, "")
     }
 
     /** Blocking. Returns null on success, otherwise an error message. Call from a background thread. */
-    fun download(ctx: Context, lang: String, onProgress: (Int) -> Unit): String? {
-        val url = urls[lang] ?: return "No model URL for $lang"
-        val tmp = File(ctx.cacheDir, "model-$lang.zip")
+    fun download(ctx: Context, id: String, onProgress: (Int) -> Unit): String? {
+        val info = catalog.firstOrNull { it.id == id } ?: return "Unknown model"
+        if (ctx.filesDir.usableSpace < (info.sizeMb * 2.2 * 1024 * 1024).toLong()) return "Not enough free storage"
+        val tmp = File(ctx.cacheDir, "model-$id.zip")
         return try {
-            val conn = URL(url).openConnection() as HttpURLConnection
+            val conn = URL(info.url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15000
             conn.readTimeout = 30000
             conn.connect()
@@ -70,7 +95,7 @@ object ModelManager {
                     }
                 }
             }
-            tmp.inputStream().use { extract(ctx, lang, it) }
+            tmp.inputStream().use { extract(ctx, id, it) }
         } catch (e: Exception) {
             e.message ?: e.javaClass.simpleName
         } finally {
@@ -78,10 +103,10 @@ object ModelManager {
         }
     }
 
-    /** Extracts a Vosk model ZIP (with or without a top-level folder). Returns null on success. */
-    fun extract(ctx: Context, lang: String, input: InputStream): String? {
-        val target = dir(ctx, lang)
-        val tmp = File(target.parentFile, "$lang.tmp")
+    /** Extracts a Vosk model ZIP (with or without a top-level folder) into models/[id]. Returns null on success. */
+    fun extract(ctx: Context, id: String, input: InputStream): String? {
+        val target = dir(ctx, id)
+        val tmp = File(target.parentFile, "$id.tmp")
         tmp.deleteRecursively()
         tmp.mkdirs()
         return try {

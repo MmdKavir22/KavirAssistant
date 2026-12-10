@@ -100,6 +100,15 @@ class AppChoicesActivity : AppCompatActivity() {
             isChecked = prefs.readAloud
             setOnCheckedChangeListener { _, c -> prefs.readAloud = c }
         }, lp(16))
+        container.addView(MaterialSwitch(this).apply {
+            setText(R.string.use_bluetooth)
+            setTextColor(ContextCompat.getColor(this@AppChoicesActivity, R.color.kavir_on_bg))
+            isChecked = prefs.useBluetooth
+            setOnCheckedChangeListener { _, c ->
+                prefs.useBluetooth = c
+                android.widget.Toast.makeText(this@AppChoicesActivity, R.string.model_restart, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }, lp(16))
     }
 
     private fun choose(role: Role) {

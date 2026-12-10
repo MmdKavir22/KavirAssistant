@@ -62,12 +62,14 @@ class KavirService : Service() {
     @Volatile private var oneShot = false
     private var lastNotifState: AssistantState? = null
     private var agc: AutomaticGainControl? = null
+    private var bt: BluetoothRoute? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        bt = BluetoothRoute(this)
         getSystemService(NotificationManager::class.java).cancel(7) // "not listening" reminder
     }
 
@@ -106,6 +108,7 @@ class KavirService : Service() {
         running = false
         worker?.interrupt()
         try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
+        bt?.stop()
         if (ServiceBus.state != AssistantState.ERROR) ServiceBus.post(AssistantState.STOPPED)
         // Stopped by the system (or a crash) while it should be listening: tell the user how to resume.
         if (prefs.serviceEnabled) Notifications.bootResume(this)
@@ -232,6 +235,7 @@ class KavirService : Service() {
             try { cmdRec?.close() } catch (_: Throwable) {}
             try { model?.close() } catch (_: Throwable) {}
             speech?.shutdown()
+            bt?.stop()
             worker = null
             running = false
             stopSelf()
@@ -368,14 +372,23 @@ class KavirService : Service() {
     private fun openRecord(): AudioRecord? {
         val min = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) return null
+        // Headset connected: listen through its microphone, otherwise use the phone's.
+        val route = bt
+        var btDevice: android.media.AudioDeviceInfo? = null
+        if (route != null) {
+            if (prefs.useBluetooth) btDevice = route.start() else route.stop()
+            if (btDevice == null) route.stop()
+        }
+        val source = if (btDevice != null) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
         val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE,
+            source, SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 8192) * 2
         )
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
             return null
         }
+        if (btDevice != null) rec.setPreferredDevice(btDevice)
         // Automatic gain control lifts quiet speech, which helps the recogniser with a distant voice.
         releaseEffects()
         try {
