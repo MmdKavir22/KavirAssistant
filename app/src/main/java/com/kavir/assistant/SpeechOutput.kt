@@ -29,6 +29,10 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
         add("com.google.android.tts")
     }.distinct()
 
+    /** True when Persian is spoken through the English voice because no Persian voice is installed. */
+    @Volatile var translit = false
+        private set
+
     /** True when a speech engine started; false means the assistant cannot make any sound. */
     val isOk: Boolean get() = ok
 
@@ -67,6 +71,7 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
                 override fun onError(utteranceId: String?, errorCode: Int) { latch?.countDown() }
             })
         }
+        translit = ok && lang == "fa" && !languageSupported()
         return ok
     }
 
@@ -81,7 +86,7 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
     }
 
     private fun applyLanguage(t: TextToSpeech) {
-        val r = t.setLanguage(locale())
+        val r = t.setLanguage(if (translit) Locale.US else locale())
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
             // No voice for this language: speak with the engine's default so there is at least sound.
             t.setLanguage(Locale.getDefault())
@@ -91,11 +96,11 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
     fun speakAndWait(text: String) {
         val t = tts ?: return
         if (!ok || text.isBlank()) return
-        val voice = if (prefs.voiceName.isNotEmpty()) {
+        val voice = if (prefs.voiceName.isNotEmpty() && !translit) {
             t.voices?.firstOrNull { it.name == prefs.voiceName && it.locale.language == lang }
         } else null
         if (voice != null) t.voice = voice else applyLanguage(t)
-        t.setSpeechRate(prefs.ttsRate / 100f)
+        t.setSpeechRate(prefs.ttsRate / 100f * (if (translit) 0.9f else 1f))
         val done = CountDownLatch(1)
         latch = done
         val params = Bundle().apply {
@@ -114,7 +119,8 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
             .build()
         try {
             am.requestAudioFocus(focus)
-            val res = t.speak(text, TextToSpeech.QUEUE_FLUSH, params, "kavir-${System.nanoTime()}")
+            val spoken = if (translit) PersianTranslit.convert(text) else text
+            val res = t.speak(spoken, TextToSpeech.QUEUE_FLUSH, params, "kavir-${System.nanoTime()}")
             if (res == TextToSpeech.ERROR) return
             done.await(20, TimeUnit.SECONDS)
         } finally {

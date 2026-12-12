@@ -225,4 +225,5 @@
     <string name="perm_bt">Bluetooth headset</string>
     <string name="perm_bt_d">Lets the assistant use the microphone of your Bluetooth headset and hear you through it.</string>
     <string name="use_bluetooth">Listen through the Bluetooth headset microphone when connected (music may sound worse while this is on)</string>
+    <string name="voice_translit_note">No Persian voice is installed, so Persian is spoken with the English voice and an accent. Install a Persian speech engine for a proper voice.</string>
 </resources>

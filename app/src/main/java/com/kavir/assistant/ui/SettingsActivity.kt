@@ -185,7 +185,9 @@ class SettingsActivity : AppCompatActivity() {
                 if (isDestroyed) return@runOnUiThread
                 when {
                     !ok -> voiceProblem(getString(R.string.voice_no_engine))
-                    !supported -> voiceProblem(getString(if (prefs.language == "fa") R.string.voice_no_persian else R.string.voice_no_language))
+                    !supported && prefs.language == "fa" ->
+                        Toast.makeText(this, R.string.voice_translit_note, Toast.LENGTH_LONG).show()
+                    !supported -> voiceProblem(getString(R.string.voice_no_language))
                     else -> {
                         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                         if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
@@ -194,7 +196,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
             }
-            if (ok && supported) out.speakAndWait(getString(R.string.voice_test_text))
+            if (ok && (supported || prefs.language == "fa")) out.speakAndWait(getString(R.string.voice_test_text))
             out.shutdown()
         }.start()
     }

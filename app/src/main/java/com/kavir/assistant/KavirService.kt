@@ -205,24 +205,10 @@ class KavirService : Service() {
             wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
-            var voice: SpeechOutput
-            if (lang == "fa" && !prefs.englishReplies) {
-                // No Persian voice on the phone: answer in English instead of staying silent.
-                voice = SpeechOutput(this, prefs)
-                voice.awaitReady()
-                val persianOk = voice.isOk && voice.languageSupported()
-                prefs.replyEnglish = !persianOk
-                if (!persianOk && voice.isOk) {
-                    voice.shutdown()
-                    voice = SpeechOutput(this, prefs)
-                    voice.awaitReady()
-                }
-            } else {
-                // Persian speech with English answers (chosen in Settings), or plain English.
-                prefs.replyEnglish = lang == "fa"
-                voice = SpeechOutput(this, prefs)
-                voice.awaitReady()
-            }
+            // Persian with no Persian voice installed is spoken through the English voice (see SpeechOutput).
+            prefs.replyEnglish = lang == "fa" && prefs.englishReplies
+            val voice = SpeechOutput(this, prefs)
+            voice.awaitReady()
             speech = voice
             mainLoop(wakeRec, cmdRec, router, voice, variants, Loc(prefs.speakLang()))
         } catch (e: InterruptedException) {
@@ -287,7 +273,7 @@ class KavirService : Service() {
                             when {
                                 !speech.isOk -> getString(R.string.voice_no_engine)
                                 lastAnswer.isNotEmpty() -> lastAnswer
-                                prefs.replyEnglish -> getString(R.string.voice_persian_missing)
+                                speech.translit -> getString(R.string.voice_translit_note)
                                 else -> ""
                             }
                         )
