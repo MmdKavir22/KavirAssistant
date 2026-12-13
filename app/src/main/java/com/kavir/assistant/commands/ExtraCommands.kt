@@ -108,7 +108,10 @@ class ExtraCommands(
                 )
             )
         }
-        val all = MessageStore.all(ctx)
+        val filters = com.kavir.assistant.Prefs(ctx)
+        val all = MessageStore.all(ctx).mapNotNull { m ->
+            com.kavir.assistant.MessageFilter.clean(filters, m.app, m.sender, m.text)?.let { m.copy(text = it) }
+        }
         val list = if (lastOnly) all.takeLast(1) else all.filter { !it.read }.takeLast(5)
         if (list.isEmpty()) return Response(loc.t("You have no new messages.", "پیام جدیدی ندارید."))
         MessageStore.markAllRead(ctx)

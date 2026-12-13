@@ -28,9 +28,12 @@ class KavirNotificationListener : NotificationListenerService() {
         val sender = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
         if (text.isBlank()) return
-        MessageStore.add(applicationContext, sbn.packageName, sender, text)
-        if (Prefs(this).readAloud && ServiceBus.state !in setOf(AssistantState.LISTENING, AssistantState.PROCESSING, AssistantState.SPEAKING)) {
-            speakAsync(sender, text)
+        val prefs = Prefs(this)
+        // Filters: blocked people, words, apps and links never get stored or read.
+        val readable = MessageFilter.clean(prefs, sbn.packageName, sender, text) ?: return
+        MessageStore.add(applicationContext, sbn.packageName, sender, readable)
+        if (prefs.readAloud && ServiceBus.state !in setOf(AssistantState.LISTENING, AssistantState.PROCESSING, AssistantState.SPEAKING)) {
+            speakAsync(sender, readable)
         }
     }
 

@@ -226,4 +226,15 @@
     <string name="perm_bt_d">برای استفاده از میکروفون هدست بلوتوث و شنیدن صدای شما از طریق آن.</string>
     <string name="use_bluetooth">وقتی هدست بلوتوث وصل است از میکروفون آن گوش بدهد (تا وقتی روشن است کیفیت موزیک ممکن است بدتر شود)</string>
     <string name="voice_translit_note">صدای فارسی نصب نیست، پس فارسی با صدای انگلیسی و با لهجه خوانده می‌شود. برای صدای درست یک موتور گفتار فارسی نصب کنید.</string>
+    <string name="btn_msg_filters">فیلتر خواندن چت (لینک، افراد، کلمه‌ها)</string>
+    <string name="filters_title">فیلتر خواندن چت</string>
+    <string name="filters_intro">پیامی که با یک فیلتر بخواند هرگز بلند خوانده نمی‌شود و ذخیره هم نمی‌شود. فیلترها هم برای خواندن خودکار پیام‌های جدید و هم برای دستور «پیام‌هام را بخوان» کار می‌کنند.</string>
+    <string name="filters_skip_links">لینک‌ها را نخواند (پیامی که فقط لینک است رد می‌شود)</string>
+    <string name="filters_senders">افرادی که نمی‌خواهم پیامشان خوانده شود (هر نام در یک خط)</string>
+    <string name="filters_words">کلمه یا عبارت‌هایی که رد شوند (هر کدام در یک خط، کل پیام رد می‌شود)</string>
+    <string name="filters_apps">برنامه‌هایی که کاملاً نادیده گرفته شوند</string>
+    <string name="filters_apps_count">%1$d برنامه نادیده گرفته می‌شود</string>
+    <string name="btn_pick_sender">افزودن یکی از فرستنده‌های اخیر</string>
+    <string name="btn_pick_apps">انتخاب برنامه‌های نادیده</string>
+    <string name="filters_no_recent">هنوز پیامی نرسیده. نام را تایپ کنید.</string>
 </resources>

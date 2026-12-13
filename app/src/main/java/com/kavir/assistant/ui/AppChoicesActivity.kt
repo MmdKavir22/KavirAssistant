@@ -100,6 +100,13 @@ class AppChoicesActivity : AppCompatActivity() {
             isChecked = prefs.readAloud
             setOnCheckedChangeListener { _, c -> prefs.readAloud = c }
         }, lp(16))
+        container.addView(
+            MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                setText(R.string.btn_msg_filters)
+                setOnClickListener { startActivity(android.content.Intent(this@AppChoicesActivity, MessageFilterActivity::class.java)) }
+            },
+            lp(8)
+        )
         container.addView(MaterialSwitch(this).apply {
             setText(R.string.use_bluetooth)
             setTextColor(ContextCompat.getColor(this@AppChoicesActivity, R.color.kavir_on_bg))

@@ -221,6 +221,23 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("useBluetooth", true)
         set(v) { sp.edit().putBoolean("useBluetooth", v).apply() }
 
+    /** Chat reading filters (see MessageFilter). */
+    var msgSkipLinks: Boolean
+        get() = sp.getBoolean("msgSkipLinks", true)
+        set(v) { sp.edit().putBoolean("msgSkipLinks", v).apply() }
+
+    var msgBlockSenders: String
+        get() = sp.getString("msgBlockSenders", "") ?: ""
+        set(v) { sp.edit().putString("msgBlockSenders", v).apply() }
+
+    var msgBlockWords: String
+        get() = sp.getString("msgBlockWords", "") ?: ""
+        set(v) { sp.edit().putString("msgBlockWords", v).apply() }
+
+    var msgBlockApps: String
+        get() = sp.getString("msgBlockApps", "") ?: ""
+        set(v) { sp.edit().putString("msgBlockApps", v).apply() }
+
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given
         // phonetically similar in-vocabulary spellings it can actually output.

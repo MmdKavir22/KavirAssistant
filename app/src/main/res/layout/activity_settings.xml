@@ -215,6 +215,14 @@
             android:text="@string/btn_switches" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMsgFilters"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_msg_filters" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAppChoices"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"

@@ -226,4 +226,15 @@
     <string name="perm_bt_d">Lets the assistant use the microphone of your Bluetooth headset and hear you through it.</string>
     <string name="use_bluetooth">Listen through the Bluetooth headset microphone when connected (music may sound worse while this is on)</string>
     <string name="voice_translit_note">No Persian voice is installed, so Persian is spoken with the English voice and an accent. Install a Persian speech engine for a proper voice.</string>
+    <string name="btn_msg_filters">Chat reading filters (links, people, words)</string>
+    <string name="filters_title">Chat reading filters</string>
+    <string name="filters_intro">Messages that match a filter are never read aloud and never kept. Filters work for reading new messages aloud and for the read my messages command.</string>
+    <string name="filters_skip_links">Do not read links (a message that is only a link is skipped)</string>
+    <string name="filters_senders">People I do not want read (one name per line)</string>
+    <string name="filters_words">Words or phrases to skip (one per line, the whole message is skipped)</string>
+    <string name="filters_apps">Apps to ignore completely</string>
+    <string name="filters_apps_count">%1$d apps ignored</string>
+    <string name="btn_pick_sender">Add a recent sender</string>
+    <string name="btn_pick_apps">Choose apps to ignore</string>
+    <string name="filters_no_recent">No messages have arrived yet. Type the name instead.</string>
 </resources>
