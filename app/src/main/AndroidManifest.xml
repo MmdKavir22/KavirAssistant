@@ -116,6 +116,11 @@
             android:parentActivityName=".ui.SettingsActivity" />
 
         <activity
+            android:name=".ui.OnlineVoiceActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.SettingsActivity" />
+
+        <activity
             android:name=".ui.HelpActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />

@@ -237,4 +237,16 @@
     <string name="btn_pick_sender">Add a recent sender</string>
     <string name="btn_pick_apps">Choose apps to ignore</string>
     <string name="filters_no_recent">No messages have arrived yet. Type the name instead.</string>
+    <string name="btn_online_voice">Online Persian voice (saved on the phone)</string>
+    <string name="online_title">Online Persian voice</string>
+    <string name="online_intro">Each Persian sentence is fetched once from an online voice service and saved on the phone. Saved sentences then play with no internet. A sentence that is not saved yet needs internet once, and its text is sent to Google to be turned into speech. This uses a free unofficial service that may change or stop working. When it cannot be used, the phone voice is used instead.</string>
+    <string name="online_use">Use the online Persian voice</string>
+    <string name="online_chats">Also use it to read chat messages (their text is sent to Google)</string>
+    <string name="online_prefetch">Save the common sentences now (needs internet once)</string>
+    <string name="online_progress">Saving %1$d of %2$d…</string>
+    <string name="online_done">All common sentences are saved.</string>
+    <string name="online_partial">%1$d sentences could not be saved. Try again later.</string>
+    <string name="online_no_net">No internet connection.</string>
+    <string name="online_cache_info">Saved voice: %1$s. Common sentences saved: %2$d of %3$d.</string>
+    <string name="online_clear">Delete the saved voice</string>
 </resources>

@@ -93,9 +93,35 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
         }
     }
 
-    fun speakAndWait(text: String) {
+    /** Plays Persian from the online voice cache (fetching once if needed). False means use the local voice. */
+    private fun speakOnline(text: String): Boolean {
+        val files = OnlineVoice.prepare(appCtx, "fa", text) ?: return false
+        if (files.isEmpty()) return false
+        try { Thread.sleep(250) } catch (e: InterruptedException) { throw e }
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .build()
+        try {
+            am.requestAudioFocus(focus)
+            for (f in files) if (!OnlineVoice.play(f, prefs.ttsVolume / 100f)) return false
+        } finally {
+            am.abandonAudioFocusRequest(focus)
+        }
+        try { Thread.sleep(200) } catch (e: InterruptedException) { throw e }
+        return true
+    }
+
+    fun speakAndWait(text: String, allowOnline: Boolean = true) {
+        if (text.isBlank()) return
+        if (lang == "fa" && allowOnline && prefs.onlineVoice && speakOnline(text)) return
         val t = tts ?: return
-        if (!ok || text.isBlank()) return
+        if (!ok) return
         val voice = if (prefs.voiceName.isNotEmpty() && !translit) {
             t.voices?.firstOrNull { it.name == prefs.voiceName && it.locale.language == lang }
         } else null

@@ -112,6 +112,9 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnSwitches).setOnClickListener {
             startActivity(Intent(this, SwitchesActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.btnOnlineVoice).setOnClickListener {
+            startActivity(Intent(this, OnlineVoiceActivity::class.java))
+        }
         findViewById<MaterialButton>(R.id.btnMsgFilters).setOnClickListener {
             startActivity(Intent(this, MessageFilterActivity::class.java))
         }

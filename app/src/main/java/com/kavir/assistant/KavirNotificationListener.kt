@@ -46,7 +46,7 @@ class KavirNotificationListener : NotificationListenerService() {
             try {
                 val prefs = Prefs(applicationContext)
                 val out = voices.getOrPut(lang) { SpeechOutput(applicationContext, prefs, lang).also { it.awaitReady() } }
-                out.speakAndWait(say)
+                out.speakAndWait(say, allowOnline = prefs.onlineVoiceChats)
             } catch (_: Exception) {
             }
         }
