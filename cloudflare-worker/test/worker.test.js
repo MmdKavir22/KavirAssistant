@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, toContents } from '../src/index.js';
+import * as module from '../src/index.js';
+
+const worker = module.default;
+const handle = (request, env) => worker.fetch(request, env);
 
 const env = { APP_TOKEN: 't0ken', GEMINI_API_KEY: 'SECRET-KEY' };
-const noWait = async () => {};
 const req = (path, body, token = 't0ken') => new Request('https://w.example' + path, {
   method: body === undefined ? 'GET' : 'POST',
   headers: { authorization: `Bearer ${token}` },
@@ -20,18 +22,18 @@ async function withGemini(fake, run) {
 }
 
 test('refuses a wrong token without calling Gemini', () => withGemini(() => good('x'), async (calls) => {
-  const res = await handle(req('/v1/chat', ask, 'nope'), env, noWait);
+  const res = await handle(req('/v1/chat', ask, 'nope'), env);
   assert.equal(res.status, 401);
   assert.equal(calls.length, 0);
 }));
 
 test('fails closed when secrets are missing', async () => {
-  const res = await handle(req('/health'), { GEMINI_API_KEY: 'k' }, noWait);
+  const res = await handle(req('/health'), { GEMINI_API_KEY: 'k' });
   assert.equal((await res.json()).error.code, 'not_configured');
 });
 
 test('forwards the conversation, sends the key in a header, drops thoughts', () => withGemini(() => good('Hello!'), async (calls) => {
-  const res = await handle(req('/v1/chat', { ...ask, system: 'be brief', model: 'gemini-3.5-flash-lite' }), env, noWait);
+  const res = await handle(req('/v1/chat', { ...ask, system: 'be brief', model: 'gemini-3.5-flash-lite' }), env);
   assert.deepEqual(await res.json(), { reply: 'Hello!', model: 'gemini-3.5-flash-lite', finishReason: 'STOP' });
   assert.match(calls[0].url, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(calls[0].init.headers['x-goog-api-key'], 'SECRET-KEY');
@@ -40,13 +42,13 @@ test('forwards the conversation, sends the key in a header, drops thoughts', () 
 }));
 
 test('retries 503 and then succeeds', () => withGemini((n) => (n < 3 ? new Response('{}', { status: 503 }) : good('ok')), async (calls) => {
-  const res = await handle(req('/v1/chat', ask), env, noWait);
+  const res = await handle(req('/v1/chat', ask), env);
   assert.equal(res.status, 200);
   assert.equal(calls.length, 3);
 }));
 
 test('does not retry quota errors', () => withGemini(() => new Response('{}', { status: 429 }), async (calls) => {
-  const res = await handle(req('/v1/chat', ask), env, noWait);
+  const res = await handle(req('/v1/chat', ask), env);
   assert.equal(res.status, 429);
   assert.equal(calls.length, 1);
 }));
@@ -54,28 +56,35 @@ test('does not retry quota errors', () => withGemini(() => new Response('{}', { 
 test('reports the location refusal and never echoes the key', () => withGemini(
   () => new Response(JSON.stringify({ error: { message: 'User location is not supported for the API use. SECRET-KEY' } }), { status: 400 }),
   async () => {
-    const text = await (await handle(req('/v1/chat', ask), env, noWait)).text();
+    const text = await (await handle(req('/v1/chat', ask), env)).text();
     assert.match(text, /location_unsupported/);
     assert.ok(!text.includes('SECRET-KEY'));
   }));
 
 test('rejects bad input and odd model names', () => withGemini(() => good('x'), async (calls) => {
   for (const body of ['not json', {}, { messages: [] }, { messages: [{ role: 'model', text: 'a' }] }, { ...ask, model: '../x' }]) {
-    assert.equal((await handle(req('/v1/chat', body), env, noWait)).status, 400);
+    assert.equal((await handle(req('/v1/chat', body), env)).status, 400);
   }
-  assert.equal((await handle(req('/v1/chat', 'x'.repeat(200_001)), env, noWait)).status, 413);
+  assert.equal((await handle(req('/v1/chat', 'x'.repeat(200_001)), env)).status, 413);
   assert.equal(calls.length, 0);
 }));
 
 test('health: shallow is local, deep asks Google about the model', () => withGemini(() => new Response('{}'), async (calls) => {
-  assert.equal((await handle(req('/health'), env, noWait)).status, 200);
+  assert.equal((await handle(req('/health'), env)).status, 200);
   assert.equal(calls.length, 0);
-  assert.equal((await handle(req('/health?deep=1'), env, noWait)).status, 200);
+  assert.equal((await handle(req('/health?deep=1'), env)).status, 200);
   assert.match(calls[0].url, /models\/gemini-3\.8-flash$/);
 }));
 
-test('merges neighbouring turns from the same side', () => {
-  const c = toContents([{ role: 'model', text: 'a' }, { role: 'user', text: 'b' }, { role: 'user', text: 'c' }]);
-  assert.equal(c.length, 1);
-  assert.equal(c[0].parts.length, 2);
+test('merges neighbouring turns from the same side', () => withGemini(() => good('ok'), async (calls) => {
+  const messages = [{ role: 'model', text: 'a' }, { role: 'user', text: 'b' }, { role: 'user', text: 'c' }];
+  await handle(req('/v1/chat', { messages }), env);
+  const contents = JSON.parse(calls[0].init.body).contents;
+  assert.equal(contents.length, 1);
+  assert.equal(contents[0].parts.length, 2);
+}));
+
+// Cloudflare rejects a Worker whose main module exports anything that is not a handler.
+test('the module exports only the handler', () => {
+  assert.deepEqual(Object.keys(module), ['default']);
 });

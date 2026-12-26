@@ -26,6 +26,16 @@ android {
         }
     }
 
+    // "user" is the app for everyone; "admin" adds the owner's publishing panel and installs beside it.
+    flavorDimensions += "role"
+    productFlavors {
+        create("user") { dimension = "role" }
+        create("admin") {
+            dimension = "role"
+            applicationIdSuffix = ".admin"
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("kavir")

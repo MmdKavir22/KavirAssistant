@@ -138,6 +138,11 @@
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
+            android:name=".ui.SharedKnowledgeActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.AiSettingsActivity" />
+
+        <activity
             android:name=".ui.NotesActivity"
             android:exported="false"
             android:parentActivityName=".ui.MainActivity" />

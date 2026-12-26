@@ -3,7 +3,7 @@ package com.kavir.assistant.ai
 import java.util.UUID
 import kotlin.math.ln
 
-enum class Source { USER, GEMINI, MEMORY, LOCAL, DEVICE }
+enum class Source { USER, GEMINI, MEMORY, LOCAL, DEVICE, SHARED }
 
 data class Msg(
     val id: Long,
@@ -82,6 +82,8 @@ class ChatStore(private val db: Db, private val vault: Vault, private val clock:
 
     fun count(): Long = db.query("SELECT COUNT(*) FROM messages")[0][0] as Long
 
+    fun lastId(): Long = db.query("SELECT COALESCE(MAX(id), 0) FROM messages")[0][0] as Long
+
     fun hasGeminiReply(uid: String): Boolean =
         db.query("SELECT 1 FROM messages WHERE reply_to = ? AND source = 'GEMINI' LIMIT 1", uid).isNotEmpty()
 
@@ -147,6 +149,13 @@ class ChatStore(private val db: Db, private val vault: Vault, private val clock:
             select("WHERE m.reply_to = ? AND m.source = 'GEMINI' AND m.reusable = 1", m.uid).map { m to it }
         } else emptyList()
     }
+
+    /** Recent questions with their Gemini answers, newest first. Used to choose what to publish. */
+    fun answered(limit: Int, after: Long = 0): List<Knowledge.Entry> =
+        select("WHERE m.source = 'GEMINI' AND m.reusable = 1 AND m.id > ? ORDER BY m.id DESC LIMIT $limit", after).mapNotNull { a ->
+            val q = a.replyTo?.let { select("WHERE m.uid = ?", it).firstOrNull() } ?: return@mapNotNull null
+            if (q.text.isBlank() || a.text.isBlank()) null else Knowledge.Entry(q.text, a.text)
+        }
 
     // ---------- queue of questions waiting for Gemini ----------
 

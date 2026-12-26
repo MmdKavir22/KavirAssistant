@@ -49,6 +49,9 @@ class AiSettingsActivity : AppCompatActivity() {
         box.addView(button(R.string.ai_save_test) { saveAndTest(a) }, lp(16))
         result = text("", R.color.kavir_accent)
         box.addView(result, lp(8))
+        box.addView(button(R.string.share_title) {
+            startActivity(android.content.Intent(this, SharedKnowledgeActivity::class.java))
+        }, lp(8))
 
         box.addView(switch(R.string.ai_share, a.settings.shareMemory) { a.settings.shareMemory = it }, lp(16))
         box.addView(switch(R.string.ai_queue, a.settings.queueOffline) {

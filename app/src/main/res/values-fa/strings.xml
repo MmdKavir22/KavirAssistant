@@ -294,4 +294,18 @@
     <string name="ai_clear_facts">دانسته‌ها دربارهٔ من فراموش شود</string>
     <string name="ai_clear_all">حذف همهٔ تاریخچه و حافظه</string>
     <string name="ai_clear_all_confirm">همهٔ گفتگوها، حافظه، تاریخچهٔ فرمان‌ها و اعلان‌های چت ذخیره‌شده حذف شود؟ یادداشت‌ها می‌مانند. این کار برگشت ندارد.</string>
+    <string name="who_shared">دانش مشترک (تازه نیست)</string>
+    <string name="share_title">دانش مشترک</string>
+    <string name="share_intro">پاسخ‌های ذخیره‌شده‌ای را دانلود کنید که بدون Gemini کار می‌کنند، یا پاسخ‌های خودتان را منتشر کنید.</string>
+    <string name="share_url_hint">نشانی (خالی = مخزن خود برنامه)</string>
+    <string name="share_download">دانلود / به‌روزرسانی</string>
+    <string name="share_installed">پاسخ‌های مشترک روی این گوشی: %1$d</string>
+    <string name="share_remove">حذف پاسخ‌های دانلودشده</string>
+    <string name="share_warning">انتشار: فایل عمومی است و همه می‌توانند آن را بخوانند. فقط پاسخ‌هایی را انتخاب کنید که هیچ چیز خصوصی ندارند.</string>
+    <string name="share_choose">انتخاب پاسخ‌ها برای انتشار</string>
+    <string name="share_nothing">هنوز پاسخی از Gemini ذخیره نشده.</string>
+    <string name="share_personal">ممکن است شخصی باشد</string>
+    <string name="share_export">ذخیرهٔ فایل</string>
+    <string name="share_pick">حداقل یک پاسخ را انتخاب کنید.</string>
+    <string name="share_saved">ذخیره شد. آن را در پوشهٔ knowledge مخزن گیت‌هاب آپلود کنید.</string>
 </resources>

@@ -9,7 +9,7 @@
  * Nothing about the conversation is logged or stored here.
  */
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta';
-export const DEFAULT_MODEL = 'gemini-3.8-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 const MAX_BODY_BYTES = 200_000;
 const MAX_MESSAGES = 60;
 const ATTEMPT_TIMEOUT_MS = 25_000;
@@ -91,7 +91,7 @@ async function callGemini(url, init, key, wait) {
 }
 
 /** Gemini wants alternating user/model turns that start with the user. */
-export function toContents(messages) {
+function toContents(messages) {
   const out = [];
   for (const m of messages) {
     const role = m.role === 'model' ? 'model' : 'user';
@@ -154,7 +154,7 @@ async function health(url, request, env, wait) {
   return reply({ ok: true, model, colo: request.cf?.colo || '' });
 }
 
-export async function handle(request, env, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+async function handle(request, env, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const url = new URL(request.url);
   if (!env.APP_TOKEN || !env.GEMINI_API_KEY) {
     return fail(500, 'not_configured', 'Add the GEMINI_API_KEY and APP_TOKEN secrets to the Worker.');

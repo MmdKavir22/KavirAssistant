@@ -294,4 +294,18 @@
     <string name="ai_clear_facts">Forget facts about me</string>
     <string name="ai_clear_all">Delete all history and memory</string>
     <string name="ai_clear_all_confirm">Delete all conversations, memory, command history and saved chat notifications? Voice notes are kept. This cannot be undone.</string>
+    <string name="who_shared">Shared knowledge (not new)</string>
+    <string name="share_title">Shared knowledge</string>
+    <string name="share_intro">Download saved answers that others can use without Gemini, or publish your own.</string>
+    <string name="share_url_hint">Address (empty = this app’s repository)</string>
+    <string name="share_download">Download / update</string>
+    <string name="share_installed">Shared answers on this phone: %1$d</string>
+    <string name="share_remove">Remove downloaded answers</string>
+    <string name="share_warning">Publishing: the file is public. Everyone can read it. Pick only answers with nothing private in them.</string>
+    <string name="share_choose">Choose answers to publish</string>
+    <string name="share_nothing">No Gemini answers saved yet.</string>
+    <string name="share_personal">May be personal</string>
+    <string name="share_export">Save the file</string>
+    <string name="share_pick">Tick at least one answer.</string>
+    <string name="share_saved">Saved. Upload it to the knowledge folder of the repository on GitHub.</string>
 </resources>

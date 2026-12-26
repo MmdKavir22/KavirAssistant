@@ -75,6 +75,41 @@ Open the address once on the phone without VPN: a short `"unauthorized"` JSON me
 - **Waiting questions** are asked again when the connection returns, while the app or voice service is running, otherwise at the next start. The late answer is added; nothing is overwritten.
 - If a connection drops after Gemini received a question, asking again may use quota twice. Only one answer is saved.
 
+## Shared knowledge (answers for people without Gemini)
+
+The app does not train a model. It saves questions with their answers and finds them by keywords.
+
+**You:** Gemini and memory → Shared knowledge → Choose answers to publish → tick them → Save the file (`kavir-knowledge.json`). On GitHub: **Add file → Upload files**, and put it at `knowledge/kavir-knowledge.json` on `main`. To get that folder from a phone: **Add file → Create new file**, type that full path as the name, and paste the file's text.
+
+**Others:** same screen → **Download / update**. After that it works offline, with no Worker or key.
+
+- The file is public and stays in the repository history even after you delete it. Read each entry before ticking. Phone commands, contacts and messages are never offered, but a Gemini answer can contain your name or other things you told it.
+- Publishing merges your ticked answers with the ones you have downloaded. Download first. To remove an entry, edit the file on GitHub.
+- Anyone can point the app at another file; only use files from people you trust. Downloaded text is shown, never run as a command and never sent to Gemini.
+- Uploading into `knowledge/` does not rebuild the app (the updated workflow file is needed).
+
+## Admin app
+
+Two apps come from the same code:
+
+| | Normal | Admin |
+|---|---|---|
+| Workflow | **Android Build** (on push) | **Admin Build** (run by hand) |
+| APK | `KavirAssistant.apk`, published as a release | `KavirAdmin.apk`, workflow artifact only |
+| Extra | none | **Admin panel** icon |
+
+The admin app installs beside the normal one, with its own separate memory and settings (enter the Worker URL and app token there too).
+
+**Build:** GitHub → **Actions** → **Admin Build** → **Run workflow**, then download `kavir-admin-apk` from the finished run.
+
+**Token:** GitHub → Settings → Developer settings → **Fine-grained personal access tokens** → Generate. Repository access: **only** `KavirAssistant`. Permissions: **Contents: Read and write**. Set an expiry date.
+
+**Use:** open the **Admin panel** icon and paste the token. Then pick answers and press **Upload to GitHub**, or turn on automatic publishing (only new answers, while the app is running; follow-ups under four words and anything that looks personal are skipped).
+
+- Only the account `MmdKavir22` with write access can log in. The real protection is GitHub's: nobody can upload without such a token, even with a modified app.
+- If your repository is public, any signed-in GitHub user can download the admin artifact. It contains no token, so they cannot publish with it.
+- Never put the token in the code or send it to anyone. If it leaks, delete it on GitHub.
+
 ## Privacy
 
 - Conversations and saved facts are encrypted (AES-GCM, key protected by the Android Keystore). Android backup is off.

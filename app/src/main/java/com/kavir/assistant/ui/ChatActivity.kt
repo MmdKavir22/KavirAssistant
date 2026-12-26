@@ -227,6 +227,7 @@ class ChatActivity : AppCompatActivity() {
                     Source.MEMORY -> R.string.who_memory
                     Source.LOCAL -> R.string.who_local
                     Source.DEVICE -> R.string.who_device
+                    Source.SHARED -> R.string.who_shared
                 }
             )
             val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(m.time))

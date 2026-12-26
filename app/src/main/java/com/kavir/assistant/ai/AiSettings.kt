@@ -36,6 +36,11 @@ class AiSettings(context: Context) {
         get() = sp.getBoolean("queueOffline", true)
         set(v) { sp.edit().putBoolean("queueOffline", v).apply() }
 
+    /** Empty = the knowledge file in the app's own repository. */
+    var knowledgeUrl: String
+        get() = sp.getString("knowledgeUrl", "") ?: ""
+        set(v) { sp.edit().putString("knowledgeUrl", v.trim()).apply() }
+
     fun token(vault: Vault): String = sp.getString("token", null)?.let { vault.open(it) } ?: ""
 
     fun setToken(vault: Vault, value: String) {

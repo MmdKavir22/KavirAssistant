@@ -11,8 +11,10 @@ import com.kavir.assistant.HistoryStore
 import com.kavir.assistant.MessageStore
 import com.kavir.assistant.Notifications
 import com.kavir.assistant.Prefs
+import com.kavir.assistant.admin.AdminHooks
 import com.kavir.assistant.commands.CommandRouter
 import com.kavir.assistant.commands.Pending
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -26,6 +28,7 @@ class Assistant private constructor(private val app: Context) {
     private val vault = settings.openVault()
     private val db = AndroidDb(app)
     val store = ChatStore(db, vault)
+    val knowledge = Knowledge.Base(File(app.filesDir, "knowledge.json"))
 
     val connection = Connection(
         { settings.mode },
@@ -33,8 +36,8 @@ class Assistant private constructor(private val app: Context) {
         { hasNetwork() }
     )
     private val client = GeminiClient({ settings.workerUrl }, { settings.token(vault) }, { settings.model })
-    private val engine = ChatEngine(store, client, connection, { options(false) })
-    private val voiceEngine = ChatEngine(store, client, connection, { options(true) })
+    private val engine = ChatEngine(store, client, connection, { options(false) }, knowledge::find)
+    private val voiceEngine = ChatEngine(store, client, connection, { options(true) }, knowledge::find)
 
     private fun options(spoken: Boolean) =
         Options(Prefs(app).let { if (spoken) it.speakLang() else it.language }, spoken, settings.shareMemory, settings.queueOffline)
@@ -45,6 +48,9 @@ class Assistant private constructor(private val app: Context) {
 
     @Volatile var syncing = false
         private set
+
+    fun seal(text: String) = vault.seal(text)
+    fun open(sealed: String) = vault.open(sealed)
 
     var token: String
         get() = settings.token(vault)
@@ -96,6 +102,7 @@ class Assistant private constructor(private val app: Context) {
             fromDevice ?: router.handle(input, pending).let { Answer(it.speech, Source.DEVICE, it.pending) }
         } finally {
             changed()
+            sync()
         }
     }
 
@@ -106,6 +113,7 @@ class Assistant private constructor(private val app: Context) {
     }
 
     private fun flushNow() {
+        AdminHooks.tick(app, this) // does nothing in the normal app
         try {
             if (store.waiting() == 0 || !connection.shouldTry()) return
             syncing = true
@@ -139,6 +147,20 @@ class Assistant private constructor(private val app: Context) {
             }
             changed()
             main.post { done(problem) }
+        }
+    }
+
+    /** [done] gets the number of entries, or a reason when the download failed. */
+    fun downloadKnowledge(done: (Int, String?) -> Unit) {
+        worker.execute {
+            var count = 0
+            var problem: String? = null
+            try {
+                count = knowledge.install(Knowledge.download(settings.knowledgeUrl.ifBlank { DEFAULT_KNOWLEDGE }))
+            } catch (e: Exception) {
+                problem = e.message ?: e.javaClass.simpleName
+            }
+            main.post { done(count, problem) }
         }
     }
 
@@ -188,6 +210,8 @@ class Assistant private constructor(private val app: Context) {
 
     companion object {
         private const val TAG = "KavirAssistant"
+        private const val DEFAULT_KNOWLEDGE =
+            "https://raw.githubusercontent.com/MmdKavir22/KavirAssistant/main/knowledge/kavir-knowledge.json"
 
         @Volatile private var instance: Assistant? = null
 

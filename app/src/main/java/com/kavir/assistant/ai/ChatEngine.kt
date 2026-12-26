@@ -22,6 +22,7 @@ class ChatEngine(
     private val gateway: Gateway,
     val connection: Connection,
     private val options: () -> Options,
+    private val shared: (String) -> Knowledge.Entry? = { null },
     private val clock: () -> Long = System::currentTimeMillis
 ) {
     private val askPrefix = Regex("^\\s*(?:ask gemini|gemini|از جمینی بپرس|از جمنای بپرس|جمینی)(?=[\\s,،:]|$)[\\s,،:]*", RegexOption.IGNORE_CASE)
@@ -117,6 +118,9 @@ class ChatEngine(
                 "From memory, a Gemini answer saved $day$about: ${hit.answer.text}",
                 "از حافظه، پاسخ Gemini که $day ذخیره شده$about: ${hit.answer.text}"
             ) to Source.MEMORY
+        }
+        shared(question)?.let {
+            return loc.t("From the shared knowledge file, about \"${it.question}\": ${it.answer}", "از دانش مشترک، دربارهٔ «${it.question}»: ${it.answer}") to Source.SHARED
         }
         return loc.t(
             "I'm offline and found nothing about that in my memory.",
