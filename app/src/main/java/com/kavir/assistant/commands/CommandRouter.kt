@@ -70,13 +70,13 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         t = IntentNormalizer.normalize(t)
         prefs.learnedCommand(t)?.let { t = it } // phrasing you confirmed before
         val p = " $t "
+        // One keyword inside a long sentence is weak evidence of a command (see Response.soft).
+        fun talk(speech: String) = Response(speech, soft = t.split(" ").size > 5)
         val sleepList = WakeWord.variants(prefs.sleepPhrasesFor(prefs.language))
         if (sleepList.any { p.contains(" $it ") }) {
             return talk(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
-        // One keyword inside a long sentence is weak evidence of a command (see Response.soft).
-        fun talk(speech: String) = Response(speech, soft = t.split(" ").size > 5)
         extras.handle(t, loc)?.let { return it }
 
         // ---- system ----
