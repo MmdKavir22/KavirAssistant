@@ -32,6 +32,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Test the Cloudflare Worker
+        working-directory: cloudflare-worker
+        run: node --test
+
       - name: Compile Kotlin
         run: gradle --no-daemon --stacktrace :app:compileDebugKotlin -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
 

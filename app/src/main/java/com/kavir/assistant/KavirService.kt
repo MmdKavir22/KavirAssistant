@@ -22,6 +22,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.kavir.assistant.ai.Assistant
 import com.kavir.assistant.commands.CommandRouter
 import com.kavir.assistant.commands.Pending
 import com.kavir.assistant.commands.Response
@@ -70,6 +71,8 @@ class KavirService : Service() {
         super.onCreate()
         prefs = Prefs(this)
         bt = BluetoothRoute(this)
+        // Open the memory early and send any questions that were left waiting.
+        Thread { Assistant.get(applicationContext)?.sync() }.start()
         getSystemService(NotificationManager::class.java).cancel(7) // "not listening" reminder
     }
 
@@ -307,7 +310,9 @@ class KavirService : Service() {
                     }
                     post(AssistantState.PROCESSING, heard)
                     val resp: Response = try {
-                        router.handle(heard, pending)
+                        val assistant = Assistant.get(applicationContext)
+                        if (assistant == null) router.handle(heard, pending)
+                        else assistant.converse(heard, pending, router, spoken = true).let { Response(it.text, it.pending) }
                     } catch (e: Exception) {
                         Log.e(TAG, "Command failed", e)
                         Response(loc.t("Sorry, something went wrong.", "متأسفم، مشکلی پیش آمد."))

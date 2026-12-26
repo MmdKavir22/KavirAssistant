@@ -119,6 +119,14 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
 
     fun speakAndWait(text: String, allowOnline: Boolean = true) {
         if (text.isBlank()) return
+        // Long answers are spoken sentence by sentence: one utterance is only waited for 20 seconds.
+        if (text.length > 200) {
+            for (part in OnlineVoice.chunks(text)) {
+                if (Thread.currentThread().isInterrupted) return
+                speakAndWait(part, allowOnline)
+            }
+            return
+        }
         if (lang == "fa" && allowOnline && prefs.onlineVoice && speakOnline(text)) return
         val t = tts ?: return
         if (!ok) return

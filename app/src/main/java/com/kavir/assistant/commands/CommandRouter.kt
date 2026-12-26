@@ -41,6 +41,11 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         "repeat", "repeat that", "say that again", "say again", "what did you say", "تکرار کن", "دوباره بگو", "چی گفتی"
     )
 
+    /** Lets "repeat that" repeat an answer that did not come from this router. */
+    fun remember(speech: String) {
+        lastSpeech = speech
+    }
+
     fun handle(raw: String, pending: Pending?): Response {
         val n = Text.normalize(raw)
         if (pending == null && n in repeatPhrases) {
@@ -67,9 +72,11 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         val p = " $t "
         val sleepList = WakeWord.variants(prefs.sleepPhrasesFor(prefs.language))
         if (sleepList.any { p.contains(" $it ") }) {
-            return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
+            return talk(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        // One keyword inside a long sentence is weak evidence of a command (see Response.soft).
+        fun talk(speech: String) = Response(speech, soft = t.split(" ").size > 5)
         extras.handle(t, loc)?.let { return it }
 
         // ---- system ----
@@ -117,9 +124,9 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             val s = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.forLanguageTag(prefs.speakLang())).format(Date())
             return Response(loc.t("It's $s.", "ساعت $s است."))
         }
-        if (dateRegex.containsMatchIn(t)) {
+        if (dateRegex.containsMatchIn(t) && !any("weather", "news", "آب و هوا", "خبر")) {
             val s = DateFormat.getDateInstance(DateFormat.FULL, Locale.forLanguageTag(prefs.speakLang())).format(Date())
-            return Response(loc.t("Today is $s.", "امروز $s است."))
+            return talk(loc.t("Today is $s.", "امروز $s است."))
         }
 
         // ---- open an app ----
@@ -130,25 +137,25 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         }
 
         // ---- conversation ----
-        if (any("goodbye", "bye", "see you", "خداحافظ")) return Response(loc.t("Goodbye!", "خداحافظ!"))
+        if (any("goodbye", "bye", "see you", "خداحافظ")) return talk(loc.t("Goodbye!", "خداحافظ!"))
         if (any("go to sleep", "sleep", "بخواب", "بخوابید")) {
-            return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
+            return talk(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         if (any("how are you", "حالت چطوره", "چطوری", "خوبی")) {
-            return Response(loc.t("I'm doing well, thanks for asking. How can I help?", "خوبم، ممنون. چطور می‌توانم کمک کنم؟"))
+            return talk(loc.t("I'm doing well, thanks for asking. How can I help?", "خوبم، ممنون. چطور می‌توانم کمک کنم؟"))
         }
         if (any("what can you do", "help", "who are you", "what are you", "چه کاری", "کمک")) {
-            return Response(
+            return talk(
                 loc.t(
                     "I can call your contacts, open apps, control the flashlight and volume, set alarms and timers, tell the time and date, and open Wi-Fi, Bluetooth and battery settings. I work offline.",
                     "می‌توانم با مخاطب‌ها تماس بگیرم، برنامه‌ها را باز کنم، چراغ قوه و صدا را کنترل کنم، آلارم و تایمر بگذارم، ساعت و تاریخ را بگویم و تنظیمات وای‌فای، بلوتوث و باتری را باز کنم. من آفلاین کار می‌کنم."
                 )
             )
         }
-        if (any("thank you", "thanks", "ممنون", "مرسی", "متشکرم")) return Response(loc.t("You're welcome.", "خواهش می‌کنم."))
-        if (any("hello", "hi", "hey", "سلام")) return Response(loc.t("Hello! How can I help you?", "سلام! چطور می‌توانم کمک کنم؟"))
+        if (any("thank you", "thanks", "ممنون", "مرسی", "متشکرم")) return talk(loc.t("You're welcome.", "خواهش می‌کنم."))
+        if (any("hello", "hi", "hey", "سلام")) return talk(loc.t("Hello! How can I help you?", "سلام! چطور می‌توانم کمک کنم؟"))
         if (any("weather", "news", "search", "google", "internet", "آب و هوا", "خبر", "جستجو")) {
-            return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."))
+            return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."), unmatched = true)
         }
         // Free wording: match the sentence to the closest known command, and ask when unsure.
         IntentClassifier.classify(t)?.let { r ->
@@ -183,7 +190,8 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             loc.t(
                 "I heard $raw, but I didn't understand. Say what can you do to hear my commands.",
                 "شنیدم: $raw. ولی متوجه نشدم. بپرسید چه کاری می‌توانی انجام بدهی."
-            )
+            ),
+            unmatched = true
         )
     }
 

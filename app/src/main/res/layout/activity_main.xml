@@ -67,6 +67,30 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/tvLink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:textColor="@color/kavir_accent"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_chat" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAi"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_ai_settings" />
+
+        <TextView
             android:id="@+id/tvModel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -32,6 +32,7 @@ import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
 import com.kavir.assistant.Updater
+import com.kavir.assistant.ai.Assistant
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -50,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private var startAfterPerms = false
     private var downloading = false
 
+    private var assistant: Assistant? = null
+    private val aiListener: () -> Unit = { renderLink() }
     private val listener: (AssistantState, String) -> Unit = { s, d -> render(s, d) }
 
     private val permLauncher =
@@ -79,6 +82,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<MaterialButton>(R.id.btnChat).setOnClickListener {
+            startActivity(Intent(this, ChatActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.btnAi).setOnClickListener {
+            startActivity(Intent(this, AiSettingsActivity::class.java))
+        }
+        assistant = Assistant.get(this)
         findViewById<MaterialButton>(R.id.btnNotes).setOnClickListener {
             startActivity(Intent(this, NotesActivity::class.java))
         }
@@ -122,10 +132,14 @@ class MainActivity : AppCompatActivity() {
         refreshModel()
         refreshUpdateButton()
         maybeCheckUpdate()
+        assistant?.add(aiListener)
+        renderLink()
+        assistant?.sync()
     }
 
     override fun onStop() {
         ServiceBus.remove(listener)
+        assistant?.remove(aiListener)
         ServiceBus.visibleActivities--
         animator?.cancel()
         animator = null
@@ -237,6 +251,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- rendering ----------
+
+    private fun renderLink() {
+        val a = assistant
+        findViewById<TextView>(R.id.tvLink).text =
+            if (a == null) getString(R.string.memory_unavailable) else StatusText.of(this, a, a.store.waiting())
+    }
 
     private fun refreshUpdateButton() {
         val newer = prefs.updateCode > Updater.installedCode(this)

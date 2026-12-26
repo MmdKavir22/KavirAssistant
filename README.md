@@ -1,7 +1,7 @@
 # Kavir Assistant (دستیار کویر)
 
-Offline voice assistant for Android (Kotlin, Material 3, Vosk, foreground service, VoiceInteractionService).
-Target: Samsung Galaxy A22, Android 13. minSdk 26 (Android 8.0). No cloud services, no API keys.
+Voice assistant for Android (Kotlin, Material 3, Vosk, foreground service, VoiceInteractionService). Phone commands work offline; optional Gemini answers go through your own Cloudflare Worker.
+Target: Samsung Galaxy A22, Android 13. minSdk 26 (Android 8.0). No API key is ever stored in the app. **Online mode and memory: see [SETUP-GEMINI.md](SETUP-GEMINI.md).**
 
 ## Build the APK with GitHub Actions (no computer build needed)
 
@@ -51,4 +51,4 @@ The project has no Gradle wrapper on purpose; the workflow installs Gradle 8.9 a
 
 ## Layout
 
-`app/src/main/java/com/kavir/assistant`: `KavirService` (audio state machine), `ModelManager`, `WakeWord`, `SpeechOutput`, `commands/*` (router, contacts, apps, time parsing), `assistant/*` (VoiceInteractionService, session, AssistActivity), `ui/*` (Main, Settings).
+`app/src/main/java/com/kavir/assistant`: `KavirService` (audio state machine), `ModelManager`, `WakeWord`, `SpeechOutput`, `commands/*` (router, contacts, apps, time parsing), `assistant/*` (VoiceInteractionService, session, AssistActivity), `ai/*` (memory, retrieval, Gemini client, online/offline), `ui/*` (Main, Chat, Settings). `cloudflare-worker/` holds the gateway.

@@ -34,6 +34,11 @@ object MessageStore {
     }
 
     @Synchronized
+    fun clear(ctx: Context) {
+        file(ctx).delete()
+    }
+
+    @Synchronized
     fun markAllRead(ctx: Context) {
         write(ctx, all(ctx).map { it.copy(read = true) })
     }
