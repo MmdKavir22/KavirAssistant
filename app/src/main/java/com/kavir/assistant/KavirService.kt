@@ -241,6 +241,8 @@ class KavirService : Service() {
         var lockRenewed = SystemClock.elapsedRealtime()
         var nextUpdateCheck = SystemClock.elapsedRealtime() + 60_000L
         var lastAnswer = ""
+        var followUps = 0 // listening again without the wake word; limited so noise cannot loop
+        var followUp = false
 
         while (running) {
             try {
@@ -253,7 +255,7 @@ class KavirService : Service() {
                     lockRenewed = SystemClock.elapsedRealtime()
                 }
                 // Wake word disabled: keep the microphone CLOSED until the user taps "Listen now".
-                if (pending == null && !activateNow && !prefs.wakeEnabled) {
+                if (pending == null && !followUp && !activateNow && !prefs.wakeEnabled) {
                     post(AssistantState.SLEEPING, getString(R.string.detail_tap_listen))
                     while (running && !activateNow) Thread.sleep(250)
                     continue
@@ -265,7 +267,7 @@ class KavirService : Service() {
                         throw IllegalStateException(getString(R.string.err_mic))
                     }
                     failures = 0
-                    var woke = pending != null
+                    var woke = pending != null || followUp
                     if (!woke && activateNow) {
                         activateNow = false
                         woke = true
@@ -285,7 +287,8 @@ class KavirService : Service() {
                     if (!woke) continue
 
                     post(AssistantState.LISTENING)
-                    if (pending == null) {
+                    if (pending == null && !followUp) {
+                        followUps = 0
                         rec.stop()
                         if (prefs.wakeReply) {
                             post(AssistantState.SPEAKING, loc.t("Yes?", "بله؟"))
@@ -299,6 +302,7 @@ class KavirService : Service() {
                     val endPhrases = WakeWord.variants(prefs.endPhraseFor(prefs.language))
                     val heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L, endPhrases)
                     rec.stop()
+                    followUp = false
                     if (heard.isNullOrBlank()) {
                         if (pending != null) {
                             pending = null
@@ -321,6 +325,9 @@ class KavirService : Service() {
                     try { HistoryStore.add(applicationContext, heard, resp.speech) } catch (_: Exception) {}
                     post(AssistantState.SPEAKING, resp.speech)
                     speech.speakAndWait(resp.speech)
+                    val ending = listOf("خداحافظ", "بخواب", "bye", "goodbye", "sleep").any { " ${Text.normalize(heard)} ".contains(" $it ") }
+                    followUp = prefs.followUp && !oneShot && pending == null && !ending && followUps < 3
+                    if (followUp) followUps++
                     if (oneShot && pending == null) running = false
                 } finally {
                     try { rec.stop() } catch (_: Exception) {}

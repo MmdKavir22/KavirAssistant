@@ -171,7 +171,7 @@
     <string name="voice_testing">Testing the voice…</string>
     <string name="perm_notifaccess">Notification access (read chats)</string>
     <string name="perm_notifaccess_d">Lets the assistant read incoming chat messages to you. It keeps only the last 30 messages on the phone and sends them nowhere.</string>
-    <string name="read_aloud">Read new chat messages aloud automatically</string>
+    <string name="read_aloud">Read the text for approved people</string>
     <string name="btn_forget_learned">Forget the phrasing I taught it</string>
     <string name="english_replies">Answer in English even when I speak Persian</string>
     <string name="btn_models">Speech models (download or delete)</string>
@@ -192,8 +192,8 @@
     <string name="perm_bt">Bluetooth headset</string>
     <string name="perm_bt_d">Lets the assistant use the microphone of your Bluetooth headset and hear you through it.</string>
     <string name="use_bluetooth">Listen through the Bluetooth headset microphone when connected (music may sound worse while this is on)</string>
-    <string name="btn_msg_filters">Chat reading filters (links, people, words)</string>
-    <string name="filters_title">Chat reading filters</string>
+    <string name="btn_msg_filters">Smart message reading</string>
+    <string name="filters_title">Smart message reading</string>
     <string name="filters_intro">Messages that match a filter are never read aloud and never kept. Filters work for reading new messages aloud and for the read my messages command.</string>
     <string name="filters_skip_links">Do not read links (a message that is only a link is skipped)</string>
     <string name="filters_senders">People I do not want read (one name per line)</string>
@@ -269,4 +269,22 @@
     <string name="rel_whats_new">What\'s New in Version %1$s</string>
     <string name="rel_details">See details</string>
     <string name="rel_later">Later</string>
+    <string name="btn_ride">🚕 Snapp</string>
+    <string name="follow_up">Keep listening after an answer (no wake word)</string>
+    <string name="smart_intro">New messages are announced by sender name only. The text is read only for people you add below. Notifications stay on this phone.</string>
+    <string name="smart_announce">Announce new messages</string>
+    <string name="smart_read">Read the text for approved people</string>
+    <string name="smart_snooze">Pause announcements for 1 hour</string>
+    <string name="smart_unsnooze">Resume announcements</string>
+    <string name="smart_snoozed">Paused for one hour</string>
+    <string name="smart_access">Allow notification access</string>
+    <string name="smart_approved">Approved people (tap to remove)</string>
+    <string name="smart_add_recent">Add from recent senders</string>
+    <string name="smart_add_contact">Add from contacts</string>
+    <string name="smart_add_name">Add by name</string>
+    <string name="smart_all_apps">all apps</string>
+    <string name="smart_none">Nobody yet: only names are announced.</string>
+    <string name="memory_items">What I remember about you (tap to edit)</string>
+    <string name="memory_edit">Edit memory</string>
+    <string name="memory_delete">Delete</string>
 </resources>

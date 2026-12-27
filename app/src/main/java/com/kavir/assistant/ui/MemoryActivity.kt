@@ -3,6 +3,7 @@ package com.kavir.assistant.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -19,6 +20,7 @@ import com.kavir.assistant.ai.Assistant
 class MemoryActivity : AppCompatActivity() {
     private var assistant: Assistant? = null
     private lateinit var info: TextView
+    private lateinit var factBox: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +41,9 @@ class MemoryActivity : AppCompatActivity() {
         info.setBackgroundResource(R.drawable.bg_card)
         info.setPadding(dp(14), dp(12), dp(14), dp(12))
         box.addView(info, lp(12))
+        box.addView(text(getString(R.string.memory_items), 14f, R.color.kavir_accent), lp(14))
+        factBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(factBox, lp(4))
 
         box.addView(button(R.string.share_title) { startActivity(Intent(this, SharedKnowledgeActivity::class.java)) }, lp(12))
         box.addView(button(R.string.memory_clear_cache) { a.store.clearAnswerCache(); done() }, lp(4))
@@ -75,6 +80,31 @@ class MemoryActivity : AppCompatActivity() {
     private fun refresh() {
         val a = assistant ?: return
         info.text = getString(R.string.memory_info, a.store.count().toInt(), a.store.facts(1000).size)
+        factBox.removeAllViews()
+        for ((tag, sentence) in a.store.factRows()) {
+            val row = text(sentence, 14f, R.color.kavir_on_bg)
+            row.setBackgroundResource(R.drawable.bg_card)
+            row.setPadding(dp(14), dp(10), dp(14), dp(10))
+            row.setOnClickListener { editFact(tag, sentence) }
+            factBox.addView(row, lp(4))
+        }
+    }
+
+    private fun editFact(tag: String, sentence: String) {
+        val a = assistant ?: return
+        val input = EditText(this)
+        input.setText(sentence)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.memory_edit)
+            .setView(input)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                val value = input.text.toString().trim()
+                if (value.isNotEmpty()) a.store.updateFact(tag, value)
+                done()
+            }
+            .setNeutralButton(R.string.memory_delete) { _, _ -> a.store.deleteFact(tag); done() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()

@@ -143,6 +143,14 @@ class ChatStore(private val db: Db, private val vault: Vault, private val clock:
     fun facts(limit: Int = 30): List<String> =
         db.query("SELECT body FROM facts ORDER BY ts DESC LIMIT $limit").map { vault.open(it[0] as String) }
 
+    /** Newest first, with the key each one is stored under, so it can be edited or removed. */
+    fun factRows(limit: Int = 100): List<Pair<String, String>> =
+        db.query("SELECT tag, body FROM facts ORDER BY ts DESC LIMIT $limit").map { (it[0] as String) to vault.open(it[1] as String) }
+
+    fun updateFact(tag: String, sentence: String) = db.exec("UPDATE facts SET body = ? WHERE tag = ?", vault.seal(sentence), tag)
+
+    fun deleteFact(tag: String) = db.exec("DELETE FROM facts WHERE tag = ?", tag)
+
     // ---------- clearing ----------
 
     /** Keeps the history but never offers old answers again. */

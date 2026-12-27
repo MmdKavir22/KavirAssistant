@@ -1,5 +1,7 @@
 package com.kavir.assistant.commands
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -75,6 +77,9 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        messageControls(t, loc)?.let { return it }
+        if (RideRequest.mentionsRide(t) && !any("پیام", "پیامک", "یادداشت", "یادآوری", "message", "note", "remind")) return ride(t, loc)
+        RideRequest.impliedDestination(t)?.let { return confirmRide(it, "", loc) }
         extras.handle(t, loc)?.let { return it }
 
         // ---- system ----
@@ -139,9 +144,6 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         if (any("go to sleep", "sleep", "بخواب", "بخوابید")) {
             return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
-        if (any("how are you", "حالت چطوره", "چطوری", "خوبی")) {
-            return Response(loc.t("I'm doing well, thanks for asking. How can I help?", "خوبم، ممنون. چطور می‌توانم کمک کنم؟"))
-        }
         if (any("what can you do", "help", "who are you", "what are you", "چه کاری", "کمک")) {
             return Response(
                 loc.t(
@@ -150,8 +152,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
                 )
             )
         }
-        if (any("thank you", "thanks", "ممنون", "مرسی", "متشکرم")) return Response(loc.t("You're welcome.", "خواهش می‌کنم."))
-        if (any("hello", "hi", "hey", "سلام")) return Response(loc.t("Hello! How can I help you?", "سلام! چطور می‌توانم کمک کنم؟"))
+        SmallTalk.reply(t, loc.isFa)?.let { return chat(it, loc) }
         if (any("weather", "news", "search", "google", "internet", "آب و هوا", "خبر", "جستجو")) {
             return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."), unmatched = true)
         }
@@ -191,6 +192,80 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
             ),
             unmatched = true
         )
+    }
+
+    // ---------- chat ----------
+
+    private fun chat(reply: SmallTalk.Reply, loc: Loc): Response {
+        val next = reply.followUp ?: return Response(reply.text)
+        return Response(reply.text, Pending { ans ->
+            val answer = next(ans)
+            if (answer != null) chat(answer, loc) else route(ans, null) // a command instead of an answer
+        })
+    }
+
+    // ---------- message announcements ----------
+
+    private fun messageControls(t: String, loc: Loc): Response? {
+        val p = " $t "
+        if (!(p.contains(" پیام ") || p.contains(" پیام ها ") || p.contains(" messages ") || p.contains(" announcements "))) return null
+        fun any(vararg k: String) = k.any { p.contains(" $it ") }
+        if (any("اعلام نکن", "نگو", "خبر نده", "mute", "stop announcing")) {
+            prefs.announceSnoozeUntil = System.currentTimeMillis() + 3600_000L
+            return Response(loc.t("Okay, no message announcements for one hour.", "باشه، تا یک ساعت پیام‌ها رو اعلام نمی‌کنم."))
+        }
+        if (any("اعلام کن", "خبر بده", "خبرم کن", "unmute", "resume announcing")) {
+            prefs.announceSnoozeUntil = 0
+            prefs.announceMessages = true
+            return Response(loc.t("I'll announce new messages.", "باشه، پیام‌های جدید رو اعلام می‌کنم."))
+        }
+        return null
+    }
+
+    // ---------- Snapp ----------
+
+    private fun ride(t: String, loc: Loc): Response {
+        val wantsOpenOnly = listOf("باز", "بازکن", "اجرا", "open", "launch").any { " $t ".contains(" $it ") }
+        val parsed = RideRequest.parse(t)
+        if (wantsOpenOnly) return openSnapp("", "", loc)
+        if (parsed.destination.isEmpty()) {
+            return Response(loc.t("Where do you want to go?", "کجا می‌خوای بری؟"), Pending { ans ->
+                val dest = RideRequest.impliedDestination(ans) ?: RideRequest.parse("اسنپ $ans").destination.ifEmpty { ans }
+                confirmRide(dest, parsed.origin, loc)
+            })
+        }
+        return confirmRide(parsed.destination, parsed.origin, loc)
+    }
+
+    private fun confirmRide(dest: String, origin: String, loc: Loc): Response =
+        Response(loc.t("Destination: $dest. Open Snapp?", "مقصد $dest باشه؟"), Pending { ans ->
+            if (Choice.isYes(ans)) openSnapp(dest, origin, loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+        })
+
+    /**
+     * Snapp publishes no link for passing a trip to it, so this only opens the app and puts the
+     * destination on the clipboard. It never taps anything inside Snapp.
+     */
+    private fun openSnapp(dest: String, origin: String, loc: Loc): Response {
+        val intent = listOf("cab.snapp.passenger", "cab.snapp.passenger.play").firstNotNullOfOrNull { apps.launchIntent(it) }
+            ?: apps.find("اسنپ").firstOrNull()?.let { apps.launchIntent(it.pkg) }
+            ?: return Response(loc.t("Snapp is not installed.", "برنامه اسنپ روی گوشی نصب نیست."))
+        var copied = false
+        if (dest.isNotEmpty()) {
+            try {
+                ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("destination", dest))
+                copied = true
+            } catch (_: Exception) {
+            }
+        }
+        if (!ActivityLauncher.launch(ctx, intent, "Snapp")) {
+            return Response(loc.t("Tap the notification to open Snapp.", "برای باز کردن اسنپ روی اعلان بزن."))
+        }
+        var say = loc.t("Opening Snapp.", "اسنپ رو باز می‌کنم.")
+        if (copied) say += loc.t(" I copied $dest: paste it in the destination field.", " «$dest» رو کپی کردم؛ تو قسمت مقصد جای‌گذاریش کن.")
+        if (origin.isNotEmpty()) say += loc.t(" Set the pickup to $origin yourself.", " مبدأ رو هم خودت روی $origin بذار.")
+        if (dest.isNotEmpty()) say += loc.t(" Check the trip and confirm it yourself.", " قیمت رو ببین و خودت تأیید کن.")
+        return Response(say)
     }
 
     // ---------- helpers ----------

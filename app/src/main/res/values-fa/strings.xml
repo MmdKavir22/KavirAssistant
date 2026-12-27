@@ -171,7 +171,7 @@
     <string name="voice_testing">در حال تست صدا…</string>
     <string name="perm_notifaccess">دسترسی اعلان‌ها (خواندن چت‌ها)</string>
     <string name="perm_notifaccess_d">برای اینکه دستیار پیام‌های چت دریافتی را برایتان بخواند. فقط ۳۰ پیام آخر روی گوشی می‌ماند و به جایی فرستاده نمی‌شود.</string>
-    <string name="read_aloud">پیام‌های جدید چت را خودکار بلند بخواند</string>
+    <string name="read_aloud">خواندن متن پیام برای افراد مجاز</string>
     <string name="btn_forget_learned">فراموش کردن جمله‌هایی که یادش دادم</string>
     <string name="english_replies">حتی وقتی فارسی حرف می‌زنم، جواب را انگلیسی بگوید و بنویسد</string>
     <string name="btn_models">مدل‌های گفتار (دانلود یا حذف)</string>
@@ -192,8 +192,8 @@
     <string name="perm_bt">هدست بلوتوث</string>
     <string name="perm_bt_d">برای استفاده از میکروفون هدست بلوتوث و شنیدن صدای شما از طریق آن.</string>
     <string name="use_bluetooth">وقتی هدست بلوتوث وصل است از میکروفون آن گوش بدهد (تا وقتی روشن است کیفیت موزیک ممکن است بدتر شود)</string>
-    <string name="btn_msg_filters">فیلتر خواندن چت (لینک، افراد، کلمه‌ها)</string>
-    <string name="filters_title">فیلتر خواندن چت</string>
+    <string name="btn_msg_filters">خواندن هوشمند پیام</string>
+    <string name="filters_title">خواندن هوشمند پیام</string>
     <string name="filters_intro">پیامی که با یک فیلتر بخواند هرگز بلند خوانده نمی‌شود و ذخیره هم نمی‌شود. فیلترها هم برای خواندن خودکار پیام‌های جدید و هم برای دستور «پیام‌هام را بخوان» کار می‌کنند.</string>
     <string name="filters_skip_links">لینک‌ها را نخواند (پیامی که فقط لینک است رد می‌شود)</string>
     <string name="filters_senders">افرادی که نمی‌خواهم پیامشان خوانده شود (هر نام در یک خط)</string>
@@ -269,4 +269,22 @@
     <string name="rel_whats_new">تازه‌های نسخهٔ %1$s</string>
     <string name="rel_details">دیدن جزئیات</string>
     <string name="rel_later">بعداً</string>
+    <string name="btn_ride">🚕 اسنپ</string>
+    <string name="follow_up">ادامهٔ گفتگو بدون کلمهٔ بیدارباش</string>
+    <string name="smart_intro">پیام جدید فقط با نام فرستنده اعلام می‌شود. متن فقط برای کسانی خوانده می‌شود که پایین اضافه کنی. اعلان‌ها از گوشی خارج نمی‌شوند.</string>
+    <string name="smart_announce">اعلام پیام‌های جدید</string>
+    <string name="smart_read">خواندن متن برای افراد مجاز</string>
+    <string name="smart_snooze">توقف اعلام تا یک ساعت</string>
+    <string name="smart_unsnooze">ادامهٔ اعلام</string>
+    <string name="smart_snoozed">تا یک ساعت متوقف شد</string>
+    <string name="smart_access">دادن دسترسی اعلان‌ها</string>
+    <string name="smart_approved">افراد مجاز (برای حذف بزن)</string>
+    <string name="smart_add_recent">افزودن از فرستنده‌های اخیر</string>
+    <string name="smart_add_contact">افزودن از مخاطبین</string>
+    <string name="smart_add_name">افزودن با نام</string>
+    <string name="smart_all_apps">همهٔ برنامه‌ها</string>
+    <string name="smart_none">هنوز کسی نیست؛ فقط نام اعلام می‌شود.</string>
+    <string name="memory_items">چیزهایی که دربارهٔ تو به یاد دارم (برای ویرایش بزن)</string>
+    <string name="memory_edit">ویرایش حافظه</string>
+    <string name="memory_delete">حذف</string>
 </resources>

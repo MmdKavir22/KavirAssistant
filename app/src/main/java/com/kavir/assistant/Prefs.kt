@@ -156,9 +156,29 @@ class Prefs(context: Context) {
     }
 
     /** Read new chat messages aloud as they arrive. */
+    /** Say who sent each new message. */
+    var announceMessages: Boolean
+        get() = sp.getBoolean("announceMessages", true)
+        set(v) { sp.edit().putBoolean("announceMessages", v).apply() }
+
+    var announceSnoozeUntil: Long
+        get() = sp.getLong("announceSnoozeUntil", 0)
+        set(v) { sp.edit().putLong("announceSnoozeUntil", v).apply() }
+
+    /** People whose message text may be read, see MessagePolicy. */
+    var approvedReaders: String
+        get() = sp.getString("approvedReaders", "") ?: ""
+        set(v) { sp.edit().putString("approvedReaders", v).apply() }
+
+    /** Keep listening for a moment after an answer, without the wake word. */
+    var followUp: Boolean
+        get() = sp.getBoolean("followUp", false)
+        set(v) { sp.edit().putBoolean("followUp", v).apply() }
+
+    /** Read the text of messages from approved people. */
     var readAloud: Boolean
-        get() = sp.getBoolean("readAloud", false)
-        set(v) { sp.edit().putBoolean("readAloud", v).apply() }
+        get() = sp.getBoolean("readApproved", true)
+        set(v) { sp.edit().putBoolean("readApproved", v).apply() }
 
     /** Your own phrases for quick settings buttons. Lines: key<TAB>on phrases<TAB>off phrases. */
     fun switchRule(key: String): Pair<String, String> {

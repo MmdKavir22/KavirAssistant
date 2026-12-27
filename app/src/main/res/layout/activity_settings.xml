@@ -98,6 +98,13 @@
             android:layout_marginTop="4dp"
             android:text="@string/wake_reply"
             android:textColor="@color/kavir_on_bg" />
+<com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swFollowUp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/follow_up"
+            android:textColor="@color/kavir_on_bg" />
 <TextView
             android:id="@+id/tvStrict"
             android:layout_width="match_parent"

@@ -1,26 +1,30 @@
-<!--
-  Notes for the NEXT version. Change this file every time you publish an update.
-  An unchanged file is never published twice. Languages: "# fa" and "# en".
-  Sections: ## new, ## improved, ## fixed, ## ui, ## removed
--->
+<!-- Notes for the NEXT version. Sections: ## new, ## improved, ## fixed, ## ui, ## removed -->
 # fa
-اکنون می‌توانید ببینید هر نسخه چه تغییری داشته است.
+اعلام هوشمند پیام، درخواست اسنپ و گفتگوی خودمانی‌تر.
 
 ## new
-- اعلان نسخهٔ جدید همراه با فهرست تغییرات آن
-- صفحهٔ تاریخچهٔ نسخه‌ها، با مقایسهٔ تغییرات بین نسخه‌ها و دیدن آن‌ها بدون اینترنت
-- پنجرهٔ «چه چیزی تازه است» پس از هر به‌روزرسانی
+- پیام جدید با نام فرستنده اعلام می‌شود و متن فقط برای افراد مجاز خوانده می‌شود
+- با گفتن «اسنپ بگیر»، برنامهٔ اسنپ باز و نام مقصد کپی می‌شود
+- دیدن، ویرایش و حذف تک‌تک موارد حافظه
+- گزینهٔ ادامهٔ گفتگو بدون کلمهٔ بیدارباش
+
+## improved
+- گپ روزمرهٔ فارسی با پاسخ‌های متنوع، جوک و داستان
 
 ## ui
-- صفحهٔ به‌روزرسانی با کارت‌های جداگانه برای هر دسته از تغییرات
+- دکمهٔ اسنپ در صفحهٔ اصلی و صفحهٔ «خواندن هوشمند پیام»
 
 # en
-You can now see what changed in every version.
+Smart message announcements, Snapp requests and friendlier chat.
 
 ## new
-- Announcement of a new version with its list of changes
-- Release history screen: compare versions and read notes without internet
-- "What's new" window after each update
+- New messages are announced by sender; text is read only for approved people
+- "Get a Snapp" opens Snapp and copies the destination
+- View, edit and delete single memory items
+- Optional follow-up listening without the wake word
+
+## improved
+- Everyday chat in Persian with varied answers, jokes and stories
 
 ## ui
-- Update screen with a separate card for each kind of change
+- Snapp button on the main screen and a Smart Message Reading screen

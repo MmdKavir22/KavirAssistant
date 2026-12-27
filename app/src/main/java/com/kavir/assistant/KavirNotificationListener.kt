@@ -7,11 +7,12 @@ import java.util.concurrent.Executors
 
 /**
  * Collects incoming chat notifications so the assistant can read them out ("read my messages"),
- * and optionally reads each new one aloud. Needs notification access (Permissions and system).
+ * and announces each new one (see MessagePolicy). Needs notification access (Permissions and system).
  */
 class KavirNotificationListener : NotificationListenerService() {
     private val executor = Executors.newSingleThreadExecutor()
     private val voices = HashMap<String, SpeechOutput>()
+    private val spoken = HashMap<String, Long>()
 
     private val knownChatApps = setOf(
         "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.telegram.messenger.web",
@@ -32,16 +33,28 @@ class KavirNotificationListener : NotificationListenerService() {
         // Filters: blocked people, words, apps and links never get stored or read.
         val readable = MessageFilter.clean(prefs, sbn.packageName, sender, text) ?: return
         MessageStore.add(applicationContext, sbn.packageName, sender, readable)
-        if (prefs.readAloud && ServiceBus.state !in setOf(AssistantState.LISTENING, AssistantState.PROCESSING, AssistantState.SPEAKING)) {
-            speakAsync(sender, readable)
+        if (!prefs.announceMessages || System.currentTimeMillis() < prefs.announceSnoozeUntil) return
+        if (ServiceBus.state in setOf(AssistantState.LISTENING, AssistantState.PROCESSING, AssistantState.SPEAKING)) return
+        val label = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString()
+        } catch (_: Exception) {
+            ""
         }
+        val group = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
+        val name = (if (group) extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString() else null) ?: sender
+        val approved = MessagePolicy.isApproved(MessagePolicy.parse(prefs.approvedReaders), sbn.packageName, name)
+        val lang = prefs.speakLang()
+        val say = MessagePolicy.announcement(lang == "fa", name, readable, label, group, approved, prefs.readAloud)
+        // A notification is posted again when it updates: do not repeat the same sentence.
+        val now = System.currentTimeMillis()
+        val key = sbn.packageName + "|" + name + "|" + readable
+        if (now - (spoken[key] ?: 0L) < 60_000L) return
+        if (spoken.size > 100) spoken.clear()
+        spoken[key] = now
+        speakAsync(lang, say)
     }
 
-    private fun hasArabicScript(s: String) = s.any { it in '\u0600'..'\u06FF' }
-
-    private fun speakAsync(sender: String, text: String) {
-        val lang = if (hasArabicScript(text) || hasArabicScript(sender)) "fa" else "en"
-        val say = if (lang == "fa") "پیام از $sender. ${text.take(300)}" else "Message from $sender. ${text.take(300)}"
+    private fun speakAsync(lang: String, say: String) {
         executor.execute {
             try {
                 val prefs = Prefs(applicationContext)

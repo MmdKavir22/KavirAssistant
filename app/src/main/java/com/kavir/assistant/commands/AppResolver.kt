@@ -22,6 +22,10 @@ class AppResolver(private val ctx: Context) {
         "maps" to listOf("com.google.android.apps.maps"),
         "google maps" to listOf("com.google.android.apps.maps"),
         "نقشه" to listOf("com.google.android.apps.maps"),
+        "snapp" to listOf("cab.snapp.passenger", "cab.snapp.passenger.play"),
+        "اسنپ" to listOf("cab.snapp.passenger", "cab.snapp.passenger.play"),
+        "discord" to listOf("com.discord"),
+        "دیسکورد" to listOf("com.discord"),
         "gmail" to listOf("com.google.android.gm"),
         "جیمیل" to listOf("com.google.android.gm")
     )

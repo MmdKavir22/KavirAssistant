@@ -36,6 +36,7 @@ import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
 import com.kavir.assistant.Updater
+import com.kavir.assistant.commands.CommandRouter
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -98,6 +99,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnHelp).setOnClickListener {
             startActivity(Intent(this, HelpActivity::class.java))
+        }
+        findViewById<MaterialButton>(R.id.btnRide).setOnClickListener {
+            toast(CommandRouter(this, prefs).handle("اسنپ رو باز کن", null).speech)
         }
         btnUpdate = findViewById(R.id.btnUpdate)
         btnUpdate.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
