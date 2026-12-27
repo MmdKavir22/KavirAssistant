@@ -95,7 +95,7 @@ object OnlineVoice {
 
     /** Keep the cache under the limit by deleting the least recently used sentences. */
     fun trim(ctx: Context) {
-        val files = dir(ctx).listFiles()?.filter { it.name.endsWith(".mp3") } ?: return
+        val files = dir(ctx).listFiles()?.filter { it.name.endsWith(".mp3") || it.name.endsWith(".wav") } ?: return
         var total = files.sumOf { it.length() }
         if (total <= MAX_CACHE) return
         for (f in files.sortedBy { it.lastModified() }) {

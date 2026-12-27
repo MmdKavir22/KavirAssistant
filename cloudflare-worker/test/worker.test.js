@@ -84,6 +84,22 @@ test('merges neighbouring turns from the same side', () => withGemini(() => good
   assert.equal(contents[0].parts.length, 2);
 }));
 
+test('transcribe sends the audio and returns the words', () => withGemini(() => good('سلام'), async (calls) => {
+  const res = await handle(req('/v1/transcribe', { audio: 'UklGRg==', lang: 'fa' }), env);
+  assert.deepEqual(await res.json(), { text: 'سلام' });
+  assert.equal(JSON.parse(calls[0].init.body).contents[0].parts[1].inlineData.mimeType, 'audio/wav');
+  assert.equal((await handle(req('/v1/transcribe', { audio: 'not base64!' }), env)).status, 400);
+}));
+
+test('speak returns the audio', () => withGemini(
+  () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } }] } }] })),
+  async (calls) => {
+    const res = await handle(req('/v1/speak', { text: 'hi' }), env);
+    assert.deepEqual(await res.json(), { audio: 'UklGRg==', mime: 'audio/wav' });
+    assert.deepEqual(JSON.parse(calls[0].init.body).generationConfig.responseModalities, ['AUDIO']);
+    assert.equal((await handle(req('/v1/speak', { text: '' }), env)).status, 400);
+  }));
+
 // Cloudflare rejects a Worker whose main module exports anything that is not a handler.
 test('the module exports only the handler', () => {
   assert.deepEqual(Object.keys(module), ['default']);

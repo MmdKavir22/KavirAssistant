@@ -88,6 +88,13 @@ The app does not train a model. It saves questions with their answers and finds 
 - Anyone can point the app at another file; only use files from people you trust. Downloaded text is shown, never run as a command and never sent to Gemini.
 - Uploading into `knowledge/` does not rebuild the app (the updated workflow file is needed).
 
+## Better hearing and voice
+
+In **Gemini and memory**, both are off until you turn them on. **Redeploy the Worker with the new `index.js` first.**
+
+- **Better hearing:** the recording of each spoken command is sent through the Worker to Gemini, which writes it down (names and places come out much better). This includes phone commands and names you say. Offline, or on failure, the on-phone model is used. It adds a short delay. The wake word is still detected on the phone only.
+- **Natural voice:** Gemini answers and memory answers are read by a Gemini voice. Replies to phone commands stay with the phone's voice. Adds a delay and uses a separate, possibly small, quota. Optional Worker variables: `TTS_VOICE`, `TTS_MODEL`, `TRANSCRIBE_MODEL`.
+
 ## Admin app
 
 Two apps come from the same code:

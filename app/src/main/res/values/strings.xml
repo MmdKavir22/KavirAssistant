@@ -308,4 +308,6 @@
     <string name="share_export">Save the file</string>
     <string name="share_pick">Tick at least one answer.</string>
     <string name="share_saved">Saved. Upload it to the knowledge folder of the repository on GitHub.</string>
+    <string name="ai_ears">Better hearing with Gemini (sends your voice recording to Google, including phone commands)</string>
+    <string name="ai_voice">Natural Gemini voice for answers</string>
 </resources>

@@ -39,6 +39,19 @@ class Assistant private constructor(private val app: Context) {
     private val engine = ChatEngine(store, client, connection, { options(false) }, knowledge::find)
     private val voiceEngine = ChatEngine(store, client, connection, { options(true) }, knowledge::find)
 
+    private val voice = CloudVoice(
+        GeminiClient({ settings.workerUrl }, { settings.token(vault) }, { "" }, 5_000, 15_000),
+        { File(app.filesDir, "voicecache").also { it.mkdirs() } }
+    )
+
+    /** Blocking. Null = keep what the phone recognised itself. */
+    fun hear(pcm: ByteArray, lang: String): String? =
+        if (settings.cloudEars && connection.shouldTry()) voice.hear(pcm, lang) else null
+
+    /** Blocking. Null = use the phone's voice. */
+    fun speechFile(text: String): File? =
+        if (settings.cloudVoice && connection.shouldTry()) voice.speech(text) else null
+
     private fun options(spoken: Boolean) =
         Options(Prefs(app).let { if (spoken) it.speakLang() else it.language }, spoken, settings.shareMemory, settings.queueOffline)
 

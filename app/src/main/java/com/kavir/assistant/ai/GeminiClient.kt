@@ -61,6 +61,19 @@ class GeminiClient(
         }
     }
 
+    /** Speech to text. Null when it failed. */
+    fun transcribe(wavBase64: String, lang: String): String? {
+        val body = JSONObject().put("audio", wavBase64).put("lang", lang)
+        return (send("/v1/transcribe", body.toString()) { GatewayResult.Ok(it.optString("text"), "") } as? GatewayResult.Ok)?.text
+    }
+
+    /** Text to speech: base64 audio and its type. Null when it failed. */
+    fun speech(text: String): Pair<String, String>? {
+        val body = JSONObject().put("text", text)
+        val r = send("/v1/speak", body.toString()) { GatewayResult.Ok(it.optString("audio"), it.optString("mime")) }
+        return (r as? GatewayResult.Ok)?.let { it.text to it.model }
+    }
+
     /** One extra try for failures that are quick and likely to pass. */
     private fun send(path: String, body: String?, read: (JSONObject) -> GatewayResult.Ok): GatewayResult {
         val base = cleanUrl(url()) ?: return GatewayResult.Fail("bad_url", "The Worker URL must start with https://", false)

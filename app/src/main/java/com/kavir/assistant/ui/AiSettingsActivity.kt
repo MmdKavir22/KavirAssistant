@@ -53,6 +53,8 @@ class AiSettingsActivity : AppCompatActivity() {
             startActivity(android.content.Intent(this, SharedKnowledgeActivity::class.java))
         }, lp(8))
 
+        box.addView(switch(R.string.ai_ears, a.settings.cloudEars) { a.settings.cloudEars = it }, lp(16))
+        box.addView(switch(R.string.ai_voice, a.settings.cloudVoice) { a.settings.cloudVoice = it }, lp(8))
         box.addView(switch(R.string.ai_share, a.settings.shareMemory) { a.settings.shareMemory = it }, lp(16))
         box.addView(switch(R.string.ai_queue, a.settings.queueOffline) {
             a.settings.queueOffline = it

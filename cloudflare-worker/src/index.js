@@ -4,7 +4,8 @@
  * Secrets (never in the app or in this file):
  *   GEMINI_API_KEY  your Gemini key
  *   APP_TOKEN       a long random password of your choice; the app sends it with every request
- * Optional variables: GEMINI_MODEL (default model), ALLOWED_MODELS (comma separated).
+ * Optional variables: GEMINI_MODEL (default model), ALLOWED_MODELS (comma separated),
+ * TRANSCRIBE_MODEL (speech to text), TTS_MODEL and TTS_VOICE (text to speech).
  *
  * Nothing about the conversation is logged or stored here.
  */
@@ -103,6 +104,65 @@ function toContents(messages) {
   return out;
 }
 
+async function jsonBody(request, limit) {
+  if (Number(request.headers.get('content-length') || 0) > limit) return { error: fail(413, 'too_large', 'Request is too large.') };
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).length > limit) return { error: fail(413, 'too_large', 'Request is too large.') };
+  try { return { body: JSON.parse(raw) || {} }; } catch { return { error: fail(400, 'bad_request', 'Body must be JSON.') }; }
+}
+
+/** One generateContent call; gives back the answer's parts, or a ready error response. */
+async function generate(model, payload, env, wait) {
+  const result = await callGemini(
+    `${GEMINI}/models/${model}:generateContent`,
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) },
+    env.GEMINI_API_KEY, wait,
+  );
+  if (!result.ok) return { error: result.response };
+  try {
+    return { parts: JSON.parse(result.text)?.candidates?.[0]?.content?.parts || [] };
+  } catch {
+    return { error: fail(502, 'bad_upstream', 'Gemini sent an unreadable answer.', true) };
+  }
+}
+
+/** Speech to text: up to about 25 seconds of 16 kHz WAV. */
+async function transcribe(request, env, wait) {
+  const { body, error } = await jsonBody(request, 1_400_000);
+  if (error) return error;
+  if (typeof body.audio !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(body.audio)) {
+    return fail(400, 'bad_request', '"audio" must be a base64 WAV file.');
+  }
+  const language = body.lang === 'fa' ? 'Persian' : 'English';
+  const prompt = `Write down exactly what is said in this recording. It is mostly ${language}, a short command or ` +
+    'question to a phone assistant in Iran, so it may contain Iranian place names and personal names. ' +
+    'Output only the spoken words, with no quotes or comments. If there is no clear speech, output nothing.';
+  const out = await generate(env.TRANSCRIBE_MODEL || 'gemini-3.5-flash-lite', {
+    contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: 'audio/wav', data: body.audio } }] }],
+  }, env, wait);
+  if (out.error) return out.error;
+  const text = out.parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('').trim();
+  return text ? reply({ text }) : fail(422, 'empty_answer', 'No speech was recognised.');
+}
+
+/** Text to speech. */
+async function speak(request, env, wait) {
+  const { body, error } = await jsonBody(request, 20_000);
+  if (error) return error;
+  const text = typeof body.text === 'string' ? body.text.trim() : '';
+  if (!text || text.length > 2000) return fail(400, 'bad_request', '"text" must be 1-2000 characters.');
+  const out = await generate(env.TTS_MODEL || 'gemini-3.8-flash-lite-tts', {
+    contents: [{ role: 'user', parts: [{ text }] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: env.TTS_VOICE || 'Kore' } } },
+    },
+  }, env, wait);
+  if (out.error) return out.error;
+  const audio = out.parts.find((p) => p.inlineData?.data)?.inlineData;
+  return audio ? reply({ audio: audio.data, mime: audio.mimeType || '' }) : fail(422, 'empty_answer', 'Gemini sent no audio.');
+}
+
 async function chat(request, env, wait) {
   const length = Number(request.headers.get('content-length') || 0);
   if (length > MAX_BODY_BYTES) return fail(413, 'too_large', 'Request is too large.');
@@ -165,6 +225,8 @@ async function handle(request, env, wait = (ms) => new Promise((r) => setTimeout
   }
   if (url.pathname === '/health' && request.method === 'GET') return health(url, request, env, wait);
   if (url.pathname === '/v1/chat' && request.method === 'POST') return chat(request, env, wait);
+  if (url.pathname === '/v1/transcribe' && request.method === 'POST') return transcribe(request, env, wait);
+  if (url.pathname === '/v1/speak' && request.method === 'POST') return speak(request, env, wait);
   return fail(404, 'not_found', 'Unknown path.');
 }
 

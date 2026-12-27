@@ -36,6 +36,15 @@ class AiSettings(context: Context) {
         get() = sp.getBoolean("queueOffline", true)
         set(v) { sp.edit().putBoolean("queueOffline", v).apply() }
 
+    /** Off by default: with this on, the recording of every spoken command goes to Google. */
+    var cloudEars: Boolean
+        get() = sp.getBoolean("cloudEars", false)
+        set(v) { sp.edit().putBoolean("cloudEars", v).apply() }
+
+    var cloudVoice: Boolean
+        get() = sp.getBoolean("cloudVoice", false)
+        set(v) { sp.edit().putBoolean("cloudVoice", v).apply() }
+
     /** Empty = the knowledge file in the app's own repository. */
     var knowledgeUrl: String
         get() = sp.getString("knowledgeUrl", "") ?: ""

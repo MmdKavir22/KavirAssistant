@@ -308,4 +308,6 @@
     <string name="share_export">ذخیرهٔ فایل</string>
     <string name="share_pick">حداقل یک پاسخ را انتخاب کنید.</string>
     <string name="share_saved">ذخیره شد. آن را در پوشهٔ knowledge مخزن گیت‌هاب آپلود کنید.</string>
+    <string name="ai_ears">شنیدن دقیق‌تر با Gemini (صدای ضبط‌شدهٔ شما، حتی فرمان‌های گوشی، به گوگل فرستاده می‌شود)</string>
+    <string name="ai_voice">صدای طبیعی Gemini برای پاسخ‌ها</string>
 </resources>
