@@ -90,19 +90,19 @@ object ReleaseCards {
         val cyan = ContextCompat.getColor(ctx, R.color.kavir_accent)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val head = card(ctx, purple)
-        head.addView(heading(ctx, "🚀", ctx.getString(R.string.notes_version, entry.version), purple))
-        head.addView(text(ctx, "📅 " + ctx.getString(R.string.notes_released, date(ctx, entry.date)), 12f, R.color.kavir_accent), wide(ctx, 4))
+        head.addView(heading(ctx, "🚀", ctx.getString(R.string.rel_version, entry.version), purple))
+        head.addView(text(ctx, "📅 " + ctx.getString(R.string.rel_released, date(ctx, entry.date)), 12f, R.color.kavir_accent), wide(ctx, 4))
         if (entry.summaryFor(lang).isNotBlank()) {
             head.addView(text(ctx, entry.summaryFor(lang), 13f, R.color.kavir_muted), wide(ctx, 6))
         }
         box.addView(head, wide(ctx, 0))
 
         val styles = mapOf(
-            "new" to Triple("✨", R.string.notes_new, purple),
-            "improved" to Triple("⚡", R.string.notes_improved, cyan),
-            "fixed" to Triple("🐛", R.string.notes_fixed, 0xFF4DFFA6.toInt()),
-            "ui" to Triple("🎨", R.string.notes_ui, 0xFFFF6BD6.toInt()),
-            "removed" to Triple("🗑️", R.string.notes_removed, ContextCompat.getColor(ctx, R.color.kavir_muted)),
+            "new" to Triple("✨", R.string.rel_new, purple),
+            "improved" to Triple("⚡", R.string.rel_improved, cyan),
+            "fixed" to Triple("🐛", R.string.rel_fixed, 0xFF4DFFA6.toInt()),
+            "ui" to Triple("🎨", R.string.rel_ui, 0xFFFF6BD6.toInt()),
+            "removed" to Triple("🗑️", R.string.rel_removed, ContextCompat.getColor(ctx, R.color.kavir_muted)),
         )
         for (name in Changelog.SECTIONS) {
             val items = entry.items(name, lang)

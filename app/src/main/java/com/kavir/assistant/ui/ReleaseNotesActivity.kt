@@ -30,23 +30,23 @@ class ReleaseNotesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = getString(R.string.notes_title)
+        title = getString(R.string.rel_title)
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        root.addView(ReleaseCards.text(this, getString(R.string.notes_title), 20f, R.color.kavir_on_bg, bold = true))
-        root.addView(ReleaseCards.text(this, getString(R.string.notes_version_pick), 12f, R.color.kavir_muted), ReleaseCards.wide(this, 10))
+        root.addView(ReleaseCards.text(this, getString(R.string.rel_title), 20f, R.color.kavir_on_bg, bold = true))
+        root.addView(ReleaseCards.text(this, getString(R.string.rel_version_pick), 12f, R.color.kavir_muted), ReleaseCards.wide(this, 10))
         spVersion = Spinner(this)
         root.addView(spVersion, ReleaseCards.wide(this, 0))
-        root.addView(ReleaseCards.text(this, getString(R.string.notes_compare), 12f, R.color.kavir_muted), ReleaseCards.wide(this, 8))
+        root.addView(ReleaseCards.text(this, getString(R.string.rel_compare), 12f, R.color.kavir_muted), ReleaseCards.wide(this, 8))
         spSince = Spinner(this)
         root.addView(spSince, ReleaseCards.wide(this, 0))
         cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(cards, ReleaseCards.wide(this, 8))
         root.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.notes_open_github)
+            setText(R.string.rel_open_github)
             setOnClickListener { openOnGitHub() }
         }, ReleaseCards.wide(this, 14))
         val scroll = ScrollView(this)
@@ -83,13 +83,13 @@ class ReleaseNotesActivity : AppCompatActivity() {
         entries = Changelog.load(this)
         val installed = Updater.installedCode(this)
         val names = entries.map {
-            if (it.code == installed) getString(R.string.notes_installed, it.version) else it.version
+            if (it.code == installed) getString(R.string.rel_installed, it.version) else it.version
         }
         spVersion.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)
         spVersion.setSelection(entries.indexOfFirst { it.code == installed }.coerceAtLeast(0))
         spSince.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item,
-            listOf(getString(R.string.notes_only_this)) + entries.map { it.version }
+            listOf(getString(R.string.rel_only_this)) + entries.map { it.version }
         )
         show()
     }
@@ -100,7 +100,7 @@ class ReleaseNotesActivity : AppCompatActivity() {
         cards.removeAllViews()
         val version = picked()
         if (version == null) {
-            cards.addView(ReleaseCards.text(this, getString(R.string.notes_empty), 14f, R.color.kavir_muted))
+            cards.addView(ReleaseCards.text(this, getString(R.string.rel_empty), 14f, R.color.kavir_muted))
             return
         }
         val since = entries.getOrNull(spSince.selectedItemPosition - 1)

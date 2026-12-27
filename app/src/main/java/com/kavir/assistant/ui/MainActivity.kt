@@ -26,7 +26,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
-import androidx.lifecycle.Lifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.button.MaterialButton
 import com.kavir.assistant.AssistantState
@@ -277,17 +276,17 @@ class MainActivity : AppCompatActivity() {
 
     /** Shows each announcement once: first a newer version, otherwise what the last update changed. */
     private fun announce() {
-        if (announcement?.isShowing == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        if (announcement?.isShowing == true || isFinishing || isDestroyed) return
         val installed = Updater.installedCode(this)
         if (prefs.updateCode > installed && prefs.announcedUpdateCode != prefs.updateCode) {
             prefs.announcedUpdateCode = prefs.updateCode
             val entry = Changelog.load(this).firstOrNull { it.code == prefs.updateCode }
-            popup(getString(R.string.notes_announce, prefs.updateName), entry, UpdateActivity::class.java)
+            popup(getString(R.string.rel_announce, prefs.updateName), entry, UpdateActivity::class.java)
         } else if (prefs.seenNotesCode != installed) {
             val entry = Changelog.load(this).firstOrNull { it.code == installed }
             prefs.seenNotesCode = installed
             if (entry != null) {
-                popup(getString(R.string.notes_whats_new, entry.version), entry, ReleaseNotesActivity::class.java)
+                popup(getString(R.string.rel_whats_new, entry.version), entry, ReleaseNotesActivity::class.java)
             }
         }
     }
@@ -302,8 +301,8 @@ class MainActivity : AppCompatActivity() {
         announcement = MaterialAlertDialogBuilder(this)
             .setTitle("🚀 $heading")
             .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton(R.string.notes_details) { _, _ -> startActivity(Intent(this, screen)) }
-            .setNegativeButton(R.string.notes_later, null)
+            .setPositiveButton(R.string.rel_details) { _, _ -> startActivity(Intent(this, screen)) }
+            .setNegativeButton(R.string.rel_later, null)
             .show()
     }
 

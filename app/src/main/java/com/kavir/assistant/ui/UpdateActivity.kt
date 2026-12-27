@@ -55,7 +55,7 @@ class UpdateActivity : AppCompatActivity() {
         }
         root.addView(btnCheck, lp(8))
         root.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.notes_title)
+            setText(R.string.rel_title)
             setOnClickListener { startActivity(Intent(this@UpdateActivity, ReleaseNotesActivity::class.java)) }
         }, lp(8))
         val scroll = ScrollView(this)
