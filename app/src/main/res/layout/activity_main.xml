@@ -189,14 +189,6 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRide"
-            style="@style/Widget.Kavir.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/btn_ride" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUpdate"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"

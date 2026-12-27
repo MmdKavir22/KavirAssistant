@@ -84,6 +84,20 @@ class SpeechOutput(context: Context, private val prefs: Prefs, private val lang:
         }
     }
 
+    /** Gets [text] ready before it is needed (Persian voice only). */
+    fun prepare(text: String) {
+        if (persian) AvaSpeaker.prepare(appCtx, text, AvaVoice.of(prefs.avaVoice), prefs.ttsRate / 100f)
+    }
+
+    /** Like [speakAndWait] without the pauses, for the "Yes?" after the wake word. */
+    fun cueAndWait(text: String) {
+        if (!persian) {
+            speakAndWait(text)
+            return
+        }
+        AvaSpeaker.cue(appCtx, text, AvaVoice.of(prefs.avaVoice), prefs.ttsRate / 100f, prefs.ttsVolume / 100f)
+    }
+
     fun speakAndWait(text: String) {
         if (text.isBlank() || (!persian && !ok)) return
         // Give the audio path a moment after the microphone stops, otherwise the first words can be cut off.

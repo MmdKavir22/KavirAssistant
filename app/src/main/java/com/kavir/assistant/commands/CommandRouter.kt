@@ -79,7 +79,11 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
         messageControls(t, loc)?.let { return it }
         if (RideRequest.mentionsRide(t) && !any("پیام", "پیامک", "یادداشت", "یادآوری", "message", "note", "remind")) return ride(t, loc)
-        RideRequest.impliedDestination(t)?.let { return confirmRide(it, "", loc) }
+        (RideRequest.impliedDestination(t) ?: RideRequest.takeMe(t))?.let { dest ->
+            return Response(loc.t("Shall I open Snapp for $dest?", "برای $dest اسنپ رو باز کنم؟"), Pending { ans ->
+                if (Choice.isYes(ans)) openSnapp(RideRequest.Ride(dest, ""), loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+            })
+        }
         extras.handle(t, loc)?.let { return it }
 
         // ---- system ----
@@ -225,28 +229,24 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
     // ---------- Snapp ----------
 
     private fun ride(t: String, loc: Loc): Response {
-        val wantsOpenOnly = listOf("باز", "بازکن", "اجرا", "open", "launch").any { " $t ".contains(" $it ") }
         val parsed = RideRequest.parse(t)
-        if (wantsOpenOnly) return openSnapp("", "", loc)
-        if (parsed.destination.isEmpty()) {
-            return Response(loc.t("Where do you want to go?", "کجا می‌خوای بری؟"), Pending { ans ->
-                val dest = RideRequest.impliedDestination(ans) ?: RideRequest.parse("اسنپ $ans").destination.ifEmpty { ans }
-                confirmRide(dest, parsed.origin, loc)
-            })
+        if (listOf("باز", "بازکن", "اجرا", "open", "launch").any { " $t ".contains(" $it ") }) {
+            return openSnapp(RideRequest.Ride("", ""), loc)
         }
-        return confirmRide(parsed.destination, parsed.origin, loc)
-    }
-
-    private fun confirmRide(dest: String, origin: String, loc: Loc): Response =
-        Response(loc.t("Destination: $dest. Open Snapp?", "مقصد $dest باشه؟"), Pending { ans ->
-            if (Choice.isYes(ans)) openSnapp(dest, origin, loc) else Response(loc.t("Okay, cancelled.", "باشه، لغو شد."))
+        if (parsed.destination.isNotEmpty()) return openSnapp(parsed, loc)
+        return Response(loc.t("Where do you want to go?", "کجا می‌خوای بری؟"), Pending { ans ->
+            val dest = RideRequest.impliedDestination(ans) ?: RideRequest.parse("اسنپ $ans").destination.ifEmpty { ans }
+            openSnapp(parsed.copy(destination = dest), loc)
         })
+    }
 
     /**
      * Snapp publishes no link for passing a trip to it, so this only opens the app and puts the
      * destination on the clipboard. It never taps anything inside Snapp.
      */
-    private fun openSnapp(dest: String, origin: String, loc: Loc): Response {
+    private fun openSnapp(ride: RideRequest.Ride, loc: Loc): Response {
+        val dest = ride.destination
+        val origin = ride.origin
         val intent = listOf("cab.snapp.passenger", "cab.snapp.passenger.play").firstNotNullOfOrNull { apps.launchIntent(it) }
             ?: apps.find("اسنپ").firstOrNull()?.let { apps.launchIntent(it.pkg) }
             ?: return Response(loc.t("Snapp is not installed.", "برنامه اسنپ روی گوشی نصب نیست."))
@@ -264,6 +264,11 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         var say = loc.t("Opening Snapp.", "اسنپ رو باز می‌کنم.")
         if (copied) say += loc.t(" I copied $dest: paste it in the destination field.", " «$dest» رو کپی کردم؛ تو قسمت مقصد جای‌گذاریش کن.")
         if (origin.isNotEmpty()) say += loc.t(" Set the pickup to $origin yourself.", " مبدأ رو هم خودت روی $origin بذار.")
+        when (ride.service) {
+            "car" -> say += loc.t(" Choose the car service.", " سرویس ماشین رو انتخاب کن.")
+            "bike" -> say += loc.t(" Choose the bike service.", " سرویس موتور رو انتخاب کن.")
+            "box" -> say += loc.t(" Choose the box service.", " سرویس باکس رو انتخاب کن.")
+        }
         if (dest.isNotEmpty()) say += loc.t(" Check the trip and confirm it yourself.", " قیمت رو ببین و خودت تأیید کن.")
         return Response(say)
     }

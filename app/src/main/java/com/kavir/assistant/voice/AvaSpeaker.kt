@@ -161,6 +161,33 @@ object AvaSpeaker {
         }
     }
 
+    /** Generates a short sentence ahead of time, so [cue] can play it at once. */
+    fun prepare(context: Context, text: String, voice: AvaVoice, speed: Float) {
+        try { pcm(context.applicationContext, text, voice, speed) { false } } catch (e: Throwable) { Log.w(TAG, "Cannot prepare", e) }
+    }
+
+    /** A very short acknowledgment: no silence around it, so the microphone can open right after. */
+    fun cue(context: Context, text: String, voice: AvaVoice, speed: Float, volume: Float): Boolean {
+        synchronized(playLock) {
+            val samples = pcm(context.applicationContext, text, voice, speed) { false } ?: return false
+            val from = samples.indexOfFirst { kotlin.math.abs(it.toInt()) > 500 }
+            if (from < 0) return false
+            val to = samples.indexOfLast { kotlin.math.abs(it.toInt()) > 500 } + 1
+            val sound = samples.copyOfRange(maxOf(from - 240, 0), minOf(to + 960, samples.size))
+            val track = newTrack(volume)
+            return try {
+                track.play()
+                // Android may not start a stream that never filled its buffer: pad with silence,
+                // but wait only until the word itself has been heard.
+                write(track, sound.copyOf(maxOf(sound.size, track.bufferSizeInFrames)))
+                drain(track, sound.size)
+                true
+            } finally {
+                track.release()
+            }
+        }
+    }
+
     private fun newTrack(volume: Float): AudioTrack {
         val min = AudioTrack.getMinBufferSize(AvaEngine.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         return AudioTrack.Builder()

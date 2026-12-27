@@ -213,6 +213,7 @@ class KavirService : Service() {
             val voice = SpeechOutput(this, prefs)
             voice.awaitReady()
             speech = voice
+            voice.prepare(Loc(prefs.speakLang()).t("Yes?", "بله؟"))
             mainLoop(wakeRec, cmdRec, router, voice, variants, Loc(prefs.speakLang()))
         } catch (e: InterruptedException) {
             // service is stopping
@@ -292,7 +293,7 @@ class KavirService : Service() {
                         rec.stop()
                         if (prefs.wakeReply) {
                             post(AssistantState.SPEAKING, loc.t("Yes?", "بله؟"))
-                            speech.speakAndWait(loc.t("Yes?", "بله؟"))
+                            speech.cueAndWait(loc.t("Yes?", "بله؟"))
                             post(AssistantState.LISTENING)
                         } else {
                             chime()
@@ -300,7 +301,9 @@ class KavirService : Service() {
                         rec.startRecording()
                     }
                     val endPhrases = WakeWord.variants(prefs.endPhraseFor(prefs.language))
-                    val heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L, endPhrases)
+                    val isFollowUp = followUp && pending == null
+                    val wait = if (isFollowUp) prefs.conversationTimeoutSec else prefs.listenTimeoutSec
+                    val heard = listenForCommand(rec, cmdRec, buf, wait * 1000L, endPhrases)
                     rec.stop()
                     followUp = false
                     if (heard.isNullOrBlank()) {
@@ -315,18 +318,20 @@ class KavirService : Service() {
                     val resp: Response = try {
                         val assistant = Assistant.get(applicationContext)
                         if (assistant == null) router.handle(heard, pending)
-                        else assistant.converse(heard, pending, router).let { Response(it.text, it.pending) }
+                        else assistant.converse(heard, pending, router).let { Response(it.text, it.pending, it.unmatched) }
                     } catch (e: Exception) {
                         Log.e(TAG, "Command failed", e)
                         Response(loc.t("Sorry, something went wrong.", "متأسفم، مشکلی پیش آمد."))
                     }
+                    // Background talk during a follow-up: stay quiet and go back to the wake word.
+                    if (isFollowUp && resp.unmatched) continue
                     pending = resp.pending
                     lastAnswer = resp.speech
                     try { HistoryStore.add(applicationContext, heard, resp.speech) } catch (_: Exception) {}
                     post(AssistantState.SPEAKING, resp.speech)
                     speech.speakAndWait(resp.speech)
                     val ending = listOf("خداحافظ", "بخواب", "bye", "goodbye", "sleep").any { " ${Text.normalize(heard)} ".contains(" $it ") }
-                    followUp = prefs.followUp && !oneShot && pending == null && !ending && followUps < 3
+                    followUp = prefs.followUp && !oneShot && pending == null && !ending && !resp.unmatched && followUps < 10
                     if (followUp) followUps++
                     if (oneShot && pending == null) running = false
                 } finally {
@@ -401,6 +406,8 @@ class KavirService : Service() {
         val learned = prefs.learnedWakeFor(prefs.language)
         var lastVoice = SystemClock.elapsedRealtime()
         var gated = false
+        var candidate = ""
+        var candidateSince = 0L
         while (running) {
             if (activateNow) {
                 activateNow = false
@@ -414,6 +421,7 @@ class KavirService : Service() {
             // CPU saver: stop feeding the recogniser after 1.5 s of silence.
             if (now - lastVoice > 1500) {
                 if (!gated) {
+                    candidate = ""
                     wakeRec.reset()
                     gated = true
                 }
@@ -426,6 +434,23 @@ class KavirService : Service() {
                 if (WakeWord.matches(field(json, "text"), variants, prefs.language, prefs.wakeNeedsGreeting, learned) && confident(json)) {
                     return true
                 }
+                candidate = ""
+            } else {
+                val partial = field(wakeRec.partialResult, "partial")
+                if (partial != candidate) {
+                    candidate = partial
+                    candidateSince = now
+                } else if (now - candidateSince >= 300 && now - lastVoice >= 250 &&
+                    WakeWord.matches(partial, variants, prefs.language, prefs.wakeNeedsGreeting, learned)
+                ) {
+                    // The wake phrase is complete and the speaker paused: check it now, same test as above.
+                    val json = wakeRec.finalResult
+                    if (WakeWord.matches(field(json, "text"), variants, prefs.language, prefs.wakeNeedsGreeting, learned) && confident(json)) {
+                        return true
+                    }
+                    wakeRec.reset()
+                    candidate = ""
+                }
             }
         }
         return false
@@ -436,19 +461,36 @@ class KavirService : Service() {
         cmdRec.reset()
         val start = SystemClock.elapsedRealtime()
         var heard = false
+        var last = ""
+        var changed = start
+        var lastVoice = start
         while (running) {
             val n = rec.read(buf, 0, buf.size)
             if (n < 0) throw IllegalStateException("AudioRecord read error $n")
             if (n == 0) continue
             val now = SystemClock.elapsedRealtime()
+            if (rms(buf, n) > VOICE_RMS) lastVoice = now
             if (cmdRec.acceptWaveForm(buf, n)) {
                 val raw = field(cmdRec.result, "text")
                 val text = stripEnd(raw, endPhrases) ?: raw
                 if (text.isNotBlank()) return text
             } else {
                 val partial = field(cmdRec.partialResult, "partial")
+                if (partial != last) {
+                    last = partial
+                    changed = now
+                }
                 if (partial.isNotBlank()) {
                     heard = true
+                    // Finished speaking: unchanged words plus quiet, or unchanged for long in a noisy place.
+                    val still = now - changed
+                    if ((still >= 900 && now - lastVoice >= 700) || still >= 1800) {
+                        val fin = field(cmdRec.finalResult, "text")
+                        val text = stripEnd(fin, endPhrases) ?: fin
+                        if (text.isNotBlank()) return text
+                        cmdRec.reset()
+                        last = ""
+                    }
                     // End-of-speech phrase ("over"): finish right away without waiting for silence.
                     if (stripEnd(partial, endPhrases) != null) {
                         val fin = field(cmdRec.finalResult, "text")
@@ -480,8 +522,8 @@ class KavirService : Service() {
     private fun chime() {
         try {
             val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 70)
-            tg.startTone(ToneGenerator.TONE_PROP_ACK, 120)
-            Thread.sleep(250)
+            tg.startTone(ToneGenerator.TONE_PROP_ACK, 100)
+            Thread.sleep(130)
             tg.release()
         } catch (e: InterruptedException) {
             throw e

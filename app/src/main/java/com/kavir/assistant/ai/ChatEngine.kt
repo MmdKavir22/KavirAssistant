@@ -9,7 +9,11 @@ import java.util.Date
 import java.util.Locale
 
 /** What to say or show, and where it came from. */
-class Answer(val text: String, val source: Source, val pending: Pending? = null)
+class Answer(
+    val text: String, val source: Source, val pending: Pending? = null,
+    /** Neither a command, chat nor anything in memory: probably not meant for the assistant. */
+    val unmatched: Boolean = false
+)
 
 /**
  * One path for spoken and typed input: save it, let the command engine act, and only for things
@@ -34,7 +38,7 @@ class ChatEngine(
         }
         val (text, source) = if (r.unmatched) fromMemory(user, input, r.speech) else r.speech to Source.DEVICE
         store.add("assistant", source, text, replyTo = user.uid)
-        return Answer(text, source, r.pending)
+        return Answer(text, source, r.pending, r.unmatched && source == Source.DEVICE)
     }
 
     /** No language model runs on the phone: this repeats what was saved, and says so. */

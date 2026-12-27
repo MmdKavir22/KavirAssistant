@@ -2,10 +2,19 @@ package com.kavir.assistant.commands
 
 /** Picks the destination (and an optional pickup) out of a spoken ride request. Pure logic. */
 object RideRequest {
-    data class Ride(val destination: String, val origin: String)
+    data class Ride(val destination: String, val origin: String, val service: String = "")
 
     private val rideWords = setOf("اسنپ", "اسنپی", "snapp", "snap")
     private val trailing = setOf("بگیر", "بگیرید", "کن", "کنید", "لطفا", "برام", "برامون", "دیگه", "please", "for", "me")
+    private val services = mapOf("ماشینی" to "car", "ماشین" to "car", "خودرو" to "car", "موتوری" to "bike", "موتور" to "bike", "باکس" to "box")
+    private val here = setOf("", "لوکیشن من", "لوکیشنم", "موقعیت من", "موقعیت فعلی", "اینجا", "همینجا", "همین جا", "جایی که هستم", "my location", "here")
+
+    /** "منو ببر صفایه": could mean a ride, so it is confirmed first. */
+    fun takeMe(t: String): String? {
+        val m = Regex("^(?:من(?:و| رو| را)?) ببر(?:ید)? (?:به |تا )?(.+)$").find(t) ?: return null
+        return clean(m.groupValues[1]).ifEmpty { null }
+    }
+
     private val patterns = listOf(
         Regex("(?:^| )(?:برم|بریم|برسم) (?:به |تا )?(.+)$"),
         Regex("(?:^| )(?:مقصد|به مقصد) (.+)$"),
@@ -29,14 +38,23 @@ object RideRequest {
     }
 
     /** [t] is normalised text that mentions a ride. An empty destination means it was not said. */
-    fun parse(t: String): Ride {
+    fun parse(text: String): Ride {
+        // "اسنپ ماشینی": the kind of ride is not part of an address.
+        val words = text.split(" ")
+        val at = words.indexOfFirst { it in services }
+        val named = at > 0 && (words[at - 1] in rideWords || words[at].endsWith("ی"))
+        val service = if (named) services.getValue(words[at]) else ""
+        val t = if (named) words.filterIndexed { i, _ -> i != at }.joinToString(" ") else text
         val from = Regex("(?:^| )(?:از|from) (.+?) (?:تا|به|to) (.+)$").find(t)
-        if (from != null) return Ride(clean(from.groupValues[2]), clean(from.groupValues[1]))
+        if (from != null) {
+            val origin = clean(from.groupValues[1])
+            return Ride(clean(from.groupValues[2]), if (origin in here) "" else origin, service)
+        }
         for (p in patterns) {
             val m = p.find(t) ?: continue
             val dest = clean(m.groupValues[1])
-            if (dest.isNotEmpty()) return Ride(dest, "")
+            if (dest.isNotEmpty()) return Ride(dest, "", service)
         }
-        return Ride("", "")
+        return Ride("", "", service)
     }
 }

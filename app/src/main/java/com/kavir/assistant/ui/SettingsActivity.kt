@@ -76,6 +76,11 @@ class SettingsActivity : AppCompatActivity() {
         val swFollowUp = findViewById<MaterialSwitch>(R.id.swFollowUp)
         swFollowUp.isChecked = prefs.followUp
         swFollowUp.setOnCheckedChangeListener { _, c -> prefs.followUp = c }
+        seek(R.id.seekConversation, R.id.tvConversation, R.string.conversation_timeout, 3, 20, prefs.conversationTimeoutSec) { prefs.conversationTimeoutSec = it }
+        findViewById<MaterialButton>(R.id.btnSetup).setOnClickListener {
+            saveTexts()
+            startActivity(Intent(this, OnboardingActivity::class.java))
+        }
         seek(R.id.seekStrict, R.id.tvStrict, R.string.wake_strictness, 30, 95, prefs.wakeStrictness) { prefs.wakeStrictness = it }
 
         etWake = findViewById(R.id.etWakeWords)

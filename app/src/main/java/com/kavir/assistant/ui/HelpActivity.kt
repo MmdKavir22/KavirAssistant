@@ -19,7 +19,7 @@ class HelpActivity : AppCompatActivity() {
             textSize = 16f
             setLineSpacing(0f, 1.15f)
             setTextColor(ContextCompat.getColor(this@HelpActivity, R.color.kavir_on_bg))
-            text = getString(R.string.help_text)
+            text = getString(R.string.help_text) + "\n\n" + getString(R.string.voice_credit)
             setTextIsSelectable(true)
         }
         val scroll = ScrollView(this)

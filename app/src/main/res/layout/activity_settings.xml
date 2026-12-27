@@ -19,7 +19,6 @@
 
 <LinearLayout style="@style/Kavir.Card">
 <TextView style="@style/Kavir.Section" android:text="@string/section_voice" />
-<TextView style="@style/Kavir.Label" android:text="@string/voice_ava" />
 <Spinner android:id="@+id/spAvaVoice" android:layout_width="match_parent" android:layout_height="44dp" />
 <com.google.android.material.button.MaterialButton android:id="@+id/btnTestAva" style="@style/Widget.Kavir.Button.Outlined" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/btn_test_voice" />
 <TextView
@@ -72,7 +71,6 @@
             android:layout_marginTop="4dp"
             android:text="@string/btn_test_english" />
 </LinearLayout>
-<TextView style="@style/Kavir.Label" android:autoLink="web" android:text="@string/voice_credit" />
 </LinearLayout>
 
 <LinearLayout style="@style/Kavir.Card">
@@ -105,6 +103,16 @@
             android:layout_marginTop="4dp"
             android:text="@string/follow_up"
             android:textColor="@color/kavir_on_bg" />
+<TextView
+            android:id="@+id/tvConversation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/kavir_on_bg" />
+<SeekBar
+            android:id="@+id/seekConversation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 <TextView
             android:id="@+id/tvStrict"
             android:layout_width="match_parent"
@@ -242,6 +250,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="@string/btn_perm_system" />
+<com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSetup"
+ style="@style/Widget.Kavir.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_setup_again" />
 </LinearLayout>
 
 </LinearLayout>

@@ -170,9 +170,18 @@ class Prefs(context: Context) {
         get() = sp.getString("approvedReaders", "") ?: ""
         set(v) { sp.edit().putString("approvedReaders", v).apply() }
 
+    var setupDone: Boolean
+        get() = sp.getBoolean("setupDone", false)
+        set(v) { sp.edit().putBoolean("setupDone", v).apply() }
+
+    /** How long a follow-up is waited for before going back to the wake word. */
+    var conversationTimeoutSec: Int
+        get() = sp.getInt("conversationTimeoutSec", 6)
+        set(v) { sp.edit().putInt("conversationTimeoutSec", v).apply() }
+
     /** Keep listening for a moment after an answer, without the wake word. */
     var followUp: Boolean
-        get() = sp.getBoolean("followUp", false)
+        get() = sp.getBoolean("followUp", true)
         set(v) { sp.edit().putBoolean("followUp", v).apply() }
 
     /** Read the text of messages from approved people. */

@@ -1,30 +1,38 @@
 <!-- Notes for the NEXT version. Sections: ## new, ## improved, ## fixed, ## ui, ## removed -->
 # fa
-اعلام هوشمند پیام، درخواست اسنپ و گفتگوی خودمانی‌تر.
+راه‌اندازی اولیه، پاسخ سریع‌تر بعد از «بله؟» و گفتگوی پیوسته.
 
 ## new
-- پیام جدید با نام فرستنده اعلام می‌شود و متن فقط برای افراد مجاز خوانده می‌شود
-- با گفتن «اسنپ بگیر»، برنامهٔ اسنپ باز و نام مقصد کپی می‌شود
-- دیدن، ویرایش و حذف تک‌تک موارد حافظه
-- گزینهٔ ادامهٔ گفتگو بدون کلمهٔ بیدارباش
+- صفحهٔ راه‌اندازی اولیه برای صدا، مجوزها و کلمهٔ بیدارباش
+- مهلت قابل تنظیم برای ادامهٔ گفتگو
 
 ## improved
-- گپ روزمرهٔ فارسی با پاسخ‌های متنوع، جوک و داستان
+- «بله؟» سریع‌تر گفته می‌شود و گوش دادن زودتر شروع می‌شود
+- پایان حرف زدن زودتر تشخیص داده می‌شود
+- ادامهٔ گفتگو بدون کلمهٔ بیدارباش حالا پیش‌فرض روشن است
+- فهم جمله‌هایی مثل «منو ببر صفایه» و «اسنپ ماشینی بگیر»
 
 ## ui
-- دکمهٔ اسنپ در صفحهٔ اصلی و صفحهٔ «خواندن هوشمند پیام»
+- بخش ساده‌تر انتخاب صدا
+
+## removed
+- دکمهٔ اسنپ در صفحهٔ اصلی
 
 # en
-Smart message announcements, Snapp requests and friendlier chat.
+First-run setup, a faster "Yes?" and continuous conversation.
 
 ## new
-- New messages are announced by sender; text is read only for approved people
-- "Get a Snapp" opens Snapp and copies the destination
-- View, edit and delete single memory items
-- Optional follow-up listening without the wake word
+- First-run setup for voice, permissions and wake word
+- Adjustable follow-up timeout
 
 ## improved
-- Everyday chat in Persian with varied answers, jokes and stories
+- "Yes?" comes faster and listening starts sooner
+- The end of your sentence is detected sooner
+- Follow-up listening is now on by default
+- Understands "take me to ..." and car or bike Snapp requests
 
 ## ui
-- Snapp button on the main screen and a Smart Message Reading screen
+- Simpler voice selection
+
+## removed
+- The Snapp button on the main screen
