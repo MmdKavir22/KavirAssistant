@@ -8,8 +8,6 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
-.dev.vars
-.wrangler/
 *.jks
 *.keystore
 !app/kavir.jks

@@ -70,11 +70,9 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         t = IntentNormalizer.normalize(t)
         prefs.learnedCommand(t)?.let { t = it } // phrasing you confirmed before
         val p = " $t "
-        // One keyword inside a long sentence is weak evidence of a command (see Response.soft).
-        fun talk(speech: String) = Response(speech, soft = t.split(" ").size > 5)
         val sleepList = WakeWord.variants(prefs.sleepPhrasesFor(prefs.language))
         if (sleepList.any { p.contains(" $it ") }) {
-            return talk(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
+            return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         fun any(vararg k: String) = k.any { p.contains(" $it ") }
         extras.handle(t, loc)?.let { return it }
@@ -126,7 +124,7 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         }
         if (dateRegex.containsMatchIn(t) && !any("weather", "news", "آب و هوا", "خبر")) {
             val s = DateFormat.getDateInstance(DateFormat.FULL, Locale.forLanguageTag(prefs.speakLang())).format(Date())
-            return talk(loc.t("Today is $s.", "امروز $s است."))
+            return Response(loc.t("Today is $s.", "امروز $s است."))
         }
 
         // ---- open an app ----
@@ -137,23 +135,23 @@ class CommandRouter(private val ctx: Context, private val prefs: Prefs) {
         }
 
         // ---- conversation ----
-        if (any("goodbye", "bye", "see you", "خداحافظ")) return talk(loc.t("Goodbye!", "خداحافظ!"))
+        if (any("goodbye", "bye", "see you", "خداحافظ")) return Response(loc.t("Goodbye!", "خداحافظ!"))
         if (any("go to sleep", "sleep", "بخواب", "بخوابید")) {
-            return talk(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
+            return Response(loc.t("Going to sleep. Say Hey Kavir when you need me.", "می‌خوابم. هر وقت لازم داشتید بگویید هی کویر."))
         }
         if (any("how are you", "حالت چطوره", "چطوری", "خوبی")) {
-            return talk(loc.t("I'm doing well, thanks for asking. How can I help?", "خوبم، ممنون. چطور می‌توانم کمک کنم؟"))
+            return Response(loc.t("I'm doing well, thanks for asking. How can I help?", "خوبم، ممنون. چطور می‌توانم کمک کنم؟"))
         }
         if (any("what can you do", "help", "who are you", "what are you", "چه کاری", "کمک")) {
-            return talk(
+            return Response(
                 loc.t(
                     "I can call your contacts, open apps, control the flashlight and volume, set alarms and timers, tell the time and date, and open Wi-Fi, Bluetooth and battery settings. I work offline.",
                     "می‌توانم با مخاطب‌ها تماس بگیرم، برنامه‌ها را باز کنم، چراغ قوه و صدا را کنترل کنم، آلارم و تایمر بگذارم، ساعت و تاریخ را بگویم و تنظیمات وای‌فای، بلوتوث و باتری را باز کنم. من آفلاین کار می‌کنم."
                 )
             )
         }
-        if (any("thank you", "thanks", "ممنون", "مرسی", "متشکرم")) return talk(loc.t("You're welcome.", "خواهش می‌کنم."))
-        if (any("hello", "hi", "hey", "سلام")) return talk(loc.t("Hello! How can I help you?", "سلام! چطور می‌توانم کمک کنم؟"))
+        if (any("thank you", "thanks", "ممنون", "مرسی", "متشکرم")) return Response(loc.t("You're welcome.", "خواهش می‌کنم."))
+        if (any("hello", "hi", "hey", "سلام")) return Response(loc.t("Hello! How can I help you?", "سلام! چطور می‌توانم کمک کنم؟"))
         if (any("weather", "news", "search", "google", "internet", "آب و هوا", "خبر", "جستجو")) {
             return Response(loc.t("I'm working offline, so I can't look that up.", "من آفلاین کار می‌کنم و نمی‌توانم این را جستجو کنم."), unmatched = true)
         }

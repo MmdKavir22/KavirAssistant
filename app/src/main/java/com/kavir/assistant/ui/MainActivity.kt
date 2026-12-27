@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.animation.LinearInterpolator
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -32,7 +33,6 @@ import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
 import com.kavir.assistant.Updater
-import com.kavir.assistant.ai.Assistant
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var pulse: View
+    private lateinit var ring: View
+    private var spin: ObjectAnimator? = null
     private lateinit var tvStatus: TextView
     private lateinit var tvDetail: TextView
     private lateinit var tvModel: TextView
@@ -51,8 +53,6 @@ class MainActivity : AppCompatActivity() {
     private var startAfterPerms = false
     private var downloading = false
 
-    private var assistant: Assistant? = null
-    private val aiListener: () -> Unit = { renderLink() }
     private val listener: (AssistantState, String) -> Unit = { s, d -> render(s, d) }
 
     private val permLauncher =
@@ -71,6 +71,7 @@ class MainActivity : AppCompatActivity() {
         prefs = Prefs(this)
         setContentView(R.layout.activity_main)
         pulse = findViewById(R.id.pulse)
+        ring = findViewById(R.id.ring)
         tvStatus = findViewById(R.id.tvStatus)
         tvDetail = findViewById(R.id.tvDetail)
         tvModel = findViewById(R.id.tvModel)
@@ -85,10 +86,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnChat).setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
         }
-        findViewById<MaterialButton>(R.id.btnAi).setOnClickListener {
-            startActivity(Intent(this, AiSettingsActivity::class.java))
+        findViewById<MaterialButton>(R.id.btnMemory).setOnClickListener {
+            startActivity(Intent(this, MemoryActivity::class.java))
         }
-        assistant = Assistant.get(this)
         findViewById<MaterialButton>(R.id.btnNotes).setOnClickListener {
             startActivity(Intent(this, NotesActivity::class.java))
         }
@@ -132,17 +132,15 @@ class MainActivity : AppCompatActivity() {
         refreshModel()
         refreshUpdateButton()
         maybeCheckUpdate()
-        assistant?.add(aiListener)
-        renderLink()
-        assistant?.sync()
     }
 
     override fun onStop() {
         ServiceBus.remove(listener)
-        assistant?.remove(aiListener)
         ServiceBus.visibleActivities--
         animator?.cancel()
         animator = null
+        spin?.cancel()
+        spin = null
         super.onStop()
     }
 
@@ -252,12 +250,6 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- rendering ----------
 
-    private fun renderLink() {
-        val a = assistant
-        findViewById<TextView>(R.id.tvLink).text =
-            if (a == null) getString(R.string.memory_unavailable) else StatusText.of(this, a, a.store.waiting())
-    }
-
     private fun refreshUpdateButton() {
         val newer = prefs.updateCode > Updater.installedCode(this)
         btnUpdate.text = if (newer) getString(R.string.btn_update_available, prefs.updateName) else getString(R.string.btn_update)
@@ -276,7 +268,8 @@ class MainActivity : AppCompatActivity() {
     private fun refreshModel() {
         val ok = ModelManager.isInstalled(this, prefs.language)
         tvModel.text = getString(if (ok) R.string.model_ready else R.string.model_missing)
-        btnDownload.visibility = if (ok) View.GONE else View.VISIBLE
+        // The whole card is only needed until the speech model is there.
+        findViewById<View>(R.id.cardModel).visibility = if (ok) View.GONE else View.VISIBLE
     }
 
     private fun render(state: AssistantState, detail: String) {
@@ -294,6 +287,7 @@ class MainActivity : AppCompatActivity() {
         animator?.cancel()
         pulse.scaleX = 1f
         pulse.scaleY = 1f
+        turnRing(state)
         val (scale, dur) = when (state) {
             AssistantState.LISTENING -> 1.25f to 600L
             AssistantState.SPEAKING -> 1.15f to 450L
@@ -309,6 +303,24 @@ class MainActivity : AppCompatActivity() {
             duration = dur
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
+            start()
+        }
+    }
+
+    /** The light ring turns while the assistant runs: faster when it is busy. */
+    private fun turnRing(state: AssistantState) {
+        spin?.cancel()
+        val turn = when (state) {
+            AssistantState.STOPPED, AssistantState.ERROR -> 0L
+            AssistantState.SLEEPING -> 9000L
+            else -> 1600L
+        }
+        ring.animate().alpha(if (turn == 0L) 0.35f else 1f).setDuration(300).start()
+        if (turn == 0L) return
+        spin = ObjectAnimator.ofFloat(ring, View.ROTATION, ring.rotation, ring.rotation + 360f).apply {
+            duration = turn
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
             start()
         }
     }

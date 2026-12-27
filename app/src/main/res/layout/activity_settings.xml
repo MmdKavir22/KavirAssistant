@@ -3,33 +3,115 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="14dp">
 
-        <TextView
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/settings_title"
+    android:textColor="@color/kavir_on_bg"
+    android:textSize="20sp"
+    android:textStyle="bold" />
+
+<LinearLayout style="@style/Kavir.Card">
+<TextView style="@style/Kavir.Section" android:text="@string/section_voice" />
+<TextView style="@style/Kavir.Label" android:text="@string/voice_ava" />
+<Spinner android:id="@+id/spAvaVoice" android:layout_width="match_parent" android:layout_height="44dp" />
+<com.google.android.material.button.MaterialButton android:id="@+id/btnTestAva" style="@style/Widget.Kavir.Button.Outlined" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/btn_test_voice" />
+<TextView
+            android:id="@+id/tvSpeed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/settings_title"
-            android:textColor="@color/kavir_on_bg"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+            android:layout_marginTop="8dp"
+            android:textColor="@color/kavir_on_bg" />
+<SeekBar
+            android:id="@+id/seekSpeed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+<TextView
+            android:id="@+id/tvVolume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/kavir_on_bg" />
+<SeekBar
+            android:id="@+id/seekVolume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+<com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swEnglishReplies"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/english_replies"
+            android:textColor="@color/kavir_on_bg" />
+<LinearLayout android:id="@+id/groupPhoneVoice" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/voice" />
+<Spinner
+            android:id="@+id/spVoice"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/speech_engine" />
+<Spinner
+            android:id="@+id/spEngine"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
+<com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTestVoice"
+ style="@style/Widget.Kavir.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_test_english" />
+</LinearLayout>
+<TextView style="@style/Kavir.Label" android:autoLink="web" android:text="@string/voice_credit" />
+</LinearLayout>
+
+<LinearLayout style="@style/Kavir.Card">
+<TextView style="@style/Kavir.Section" android:text="@string/section_listening" />
+<com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/swWake"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="4dp"
             android:text="@string/wake_enabled"
             android:textColor="@color/kavir_on_bg" />
-        <TextView
+<com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swGreeting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/wake_words"
-            android:textColor="@color/kavir_muted" />
-        <EditText
+            android:layout_marginTop="4dp"
+            android:text="@string/wake_greeting"
+            android:textColor="@color/kavir_on_bg" />
+<com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swReply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/wake_reply"
+            android:textColor="@color/kavir_on_bg" />
+<TextView
+            android:id="@+id/tvStrict"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/kavir_on_bg" />
+<SeekBar
+            android:id="@+id/seekStrict"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/wake_words" />
+<EditText
             android:id="@+id/etWakeWords"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -37,38 +119,10 @@
             android:importantForAutofill="no"
             android:inputType="text"
             android:textColor="@color/kavir_on_bg" />
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swGreeting"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/wake_greeting"
-            android:textColor="@color/kavir_on_bg" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swReply"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/wake_reply"
-            android:textColor="@color/kavir_on_bg" />
-        <TextView
-            android:id="@+id/tvStrict"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/kavir_on_bg" />
-        <SeekBar
-            android:id="@+id/seekStrict"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/sleep_phrases"
-            android:textColor="@color/kavir_muted" />
-        <EditText
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/sleep_phrases" />
+<EditText
             android:id="@+id/etSleep"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -76,13 +130,10 @@
             android:importantForAutofill="no"
             android:inputType="text"
             android:textColor="@color/kavir_on_bg" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/end_phrase"
-            android:textColor="@color/kavir_muted" />
-        <EditText
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/end_phrase" />
+<EditText
             android:id="@+id/etEnd"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -90,91 +141,31 @@
             android:importantForAutofill="no"
             android:inputType="text"
             android:textColor="@color/kavir_on_bg" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/rec_language"
-            android:textColor="@color/kavir_muted" />
-        <Spinner
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/rec_language" />
+<Spinner
             android:id="@+id/spLanguage"
             android:layout_width="match_parent"
             android:layout_height="48dp" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swEnglishReplies"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/english_replies"
-            android:textColor="@color/kavir_on_bg" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/voice"
-            android:textColor="@color/kavir_muted" />
-        <Spinner
-            android:id="@+id/spVoice"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTestVoice"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/btn_test_voice" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/speech_engine"
-            android:textColor="@color/kavir_muted" />
-
-        <Spinner
-            android:id="@+id/spEngine"
-            android:layout_width="match_parent"
-            android:layout_height="48dp" />
-        <TextView
-            android:id="@+id/tvSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/kavir_on_bg" />
-        <SeekBar
-            android:id="@+id/seekSpeed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-        <TextView
-            android:id="@+id/tvVolume"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/kavir_on_bg" />
-        <SeekBar
-            android:id="@+id/seekVolume"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-        <TextView
+<TextView
             android:id="@+id/tvTimeout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:textColor="@color/kavir_on_bg" />
-        <SeekBar
+<SeekBar
             android:id="@+id/seekTimeout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/custom_commands"
-            android:textColor="@color/kavir_muted" />
-        <EditText
+</LinearLayout>
+
+<LinearLayout style="@style/Kavir.Card">
+<TextView style="@style/Kavir.Section" android:text="@string/section_commands" />
+<TextView
+    style="@style/Kavir.Label"
+    android:text="@string/custom_commands" />
+<EditText
             android:id="@+id/etAliases"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -184,78 +175,67 @@
             android:inputType="textMultiLine"
             android:minLines="3"
             android:textColor="@color/kavir_on_bg" />
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
-            style="@style/Widget.Material3.Button.TonalButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_save" />
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnWakeTrain"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_wake_train" />
-
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnShortcuts"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_shortcuts" />
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnSwitches"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_switches" />
+</LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOnlineVoice"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/btn_online_voice" />
-
-        <com.google.android.material.button.MaterialButton
+<LinearLayout style="@style/Kavir.Card">
+<TextView style="@style/Kavir.Section" android:text="@string/section_more" />
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnMsgFilters"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_msg_filters" />
-
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnAppChoices"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_app_choices" />
-
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnHistory"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_history" />
-
-        <com.google.android.material.button.MaterialButton
+<com.google.android.material.button.MaterialButton
             android:id="@+id/btnPermissions"
-            style="@style/Widget.Material3.Button.TonalButton"
+ style="@style/Widget.Kavir.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:text="@string/btn_perm_system" />
+</LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="24dp" />
-    </LinearLayout>
+</LinearLayout>
 </ScrollView>

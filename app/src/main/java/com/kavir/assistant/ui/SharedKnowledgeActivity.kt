@@ -64,7 +64,7 @@ class SharedKnowledgeActivity : AppCompatActivity() {
         box.addView(url)
         box.addView(button(R.string.share_download) {
             a.settings.knowledgeUrl = url.text.toString()
-            status.setText(R.string.ai_testing)
+            status.setText(R.string.share_downloading)
             a.downloadKnowledge { count, problem ->
                 if (!isDestroyed) status.text = problem ?: getString(R.string.share_installed, count)
             }

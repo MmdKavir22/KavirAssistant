@@ -45,21 +45,6 @@ object Notifications {
         ctx.getSystemService(NotificationManager::class.java).notify(100 + abs(label.hashCode() % 1000), n)
     }
 
-    /** Questions saved while offline have now been answered. */
-    fun answersArrived(ctx: Context, count: Int) {
-        ensureChannels(ctx)
-        val open = Intent(ctx, com.kavir.assistant.ui.ChatActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pi = PendingIntent.getActivity(ctx, 11, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(ctx, CH_ACTION)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(ctx.getString(R.string.app_name))
-            .setContentText(ctx.getString(R.string.answers_arrived, count))
-            .setContentIntent(pi)
-            .setAutoCancel(true)
-            .build()
-        ctx.getSystemService(NotificationManager::class.java).notify(11, n)
-    }
 
     fun updateAvailable(ctx: Context, name: String) {
         ensureChannels(ctx)

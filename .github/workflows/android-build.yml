@@ -33,18 +33,14 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Test the Cloudflare Worker
-        working-directory: cloudflare-worker
-        run: node --test
-
       - name: Compile Kotlin
-        run: gradle --no-daemon --stacktrace :app:compileUserDebugKotlin -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
 
       - name: Build APK
-        run: gradle --no-daemon --stacktrace :app:assembleUserDebug -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/user/debug/app-user-debug.apk KavirAssistant.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk KavirAssistant.apk
 
       - name: Upload APK (workflow artifact)
         uses: actions/upload-artifact@v4

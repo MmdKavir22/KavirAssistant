@@ -3,6 +3,33 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// The Parisa and Mana voice models (tiny-ava, about 48 MB) are too large to upload through the
+// GitHub website, so the build downloads them from one fixed commit and checks every byte.
+val avaAssets = layout.buildDirectory.dir("ava-assets").get().asFile
+val avaSource = "https://raw.githubusercontent.com/mallahyari/tiny-ava/188fd27c7df8a3672f06ccc172885916256b87e6/android-app/app/src/main/assets/"
+val avaFiles = mapOf(
+    "models/g2p_encoder.onnx" to "aa22db88525e657f1c1d44ba55ebb1e7e08d8693dcc6a5a22a5c053b518a600f",
+    "models/g2p_decoder.onnx" to "8d6635098a78d9c3c6af4fb0d01f7b6a5f3d4396fc10b0e61959b384c237a4bc",
+    "models/tiny-ava-v2.onnx" to "ee49d4f51882cd7acbcd28ce7ace570e47897018d03db410b6b883bcc818bed2",
+    "models/en/lexicon_en.tsv" to "3fc930345c6b3cabc533981c4b212fa309eec83913fcdbd42919338270d64b06",
+)
+
+val fetchAvaModels by tasks.registering {
+    doLast {
+        fun sha256(f: java.io.File) = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+        for ((path, expected) in avaFiles) {
+            val target = java.io.File(avaAssets, path)
+            if (target.isFile && sha256(target) == expected) continue
+            target.parentFile.mkdirs()
+            logger.lifecycle("Downloading $path")
+            java.net.URL(avaSource + path).openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            check(sha256(target) == expected) { "Checksum mismatch for $path" }
+        }
+    }
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchAvaModels) }
+
 android {
     namespace = "com.kavir.assistant"
     compileSdk = 34
@@ -14,6 +41,8 @@ android {
         // The GitHub workflow passes its run number, so every build has a higher version.
         versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
+        // Phones only: leaving out the x86 copies of ONNX Runtime and Vosk keeps the APK much smaller.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // One fixed key for every build. Android only installs an update over an app signed with the same key.
@@ -23,16 +52,6 @@ android {
             storePassword = "kavirassistant"
             keyAlias = "kavir"
             keyPassword = "kavirassistant"
-        }
-    }
-
-    // "user" is the app for everyone; "admin" adds the owner's publishing panel and installs beside it.
-    flavorDimensions += "role"
-    productFlavors {
-        create("user") { dimension = "role" }
-        create("admin") {
-            dimension = "role"
-            applicationIdSuffix = ".admin"
         }
     }
 
@@ -52,6 +71,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // ONNX models are copied out of the APK as they are; compressing them gains almost nothing.
+    androidResources { noCompress += "onnx" }
+    sourceSets["main"].assets.srcDir(avaAssets)
 }
 
 dependencies {
@@ -61,4 +84,6 @@ dependencies {
     // Vosk offline speech recognition (models are NOT bundled, see README)
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     implementation("com.alphacephei:vosk-android:0.3.47")
+    // Runs the built-in Persian voices (see the voice package).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 }

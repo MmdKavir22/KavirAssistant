@@ -1,6 +1,5 @@
 package com.kavir.assistant.ui
 
-import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.Editable
@@ -9,13 +8,10 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -26,7 +22,6 @@ import com.kavir.assistant.Prefs
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
 import com.kavir.assistant.ai.Assistant
-import com.kavir.assistant.ai.Mode
 import com.kavir.assistant.ai.Msg
 import com.kavir.assistant.ai.Source
 import com.kavir.assistant.commands.CommandRouter
@@ -41,7 +36,6 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var router: CommandRouter
     private var pending: Pending? = null
 
-    private lateinit var status: TextView
     private lateinit var search: EditText
     private lateinit var input: EditText
     private lateinit var send: MaterialButton
@@ -67,39 +61,8 @@ class ChatActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        status = text(14f, R.color.kavir_accent)
-        root.addView(status)
-
-        val controls = row()
-        val modes = Spinner(this)
-        modes.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item,
-            arrayOf(getString(R.string.mode_auto), getString(R.string.mode_online), getString(R.string.mode_offline))
-        )
-        modes.setSelection(a.settings.mode.ordinal)
-        modes.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                val mode = Mode.values()[pos]
-                if (mode != a.settings.mode) {
-                    a.settings.mode = mode
-                    a.settingsChanged()
-                }
-            }
-            override fun onNothingSelected(p: AdapterView<*>?) {}
-        }
-        controls.addView(modes, weighted())
-        controls.addView(outlined(R.string.btn_new_chat) {
-            pending = null
-            a.store.newConversation()
-            Toast.makeText(this, R.string.new_chat_started, Toast.LENGTH_SHORT).show()
-        })
-        controls.addView(outlined(R.string.btn_ai_settings_short) {
-            startActivity(Intent(this, AiSettingsActivity::class.java))
-        })
-        root.addView(controls)
-
         search = EditText(this).apply {
             setHint(R.string.chat_search)
             setSingleLine()
@@ -138,7 +101,6 @@ class ChatActivity : AppCompatActivity() {
         ServiceBus.visibleActivities++
         assistant?.add(onChange)
         refresh(true)
-        assistant?.sync()
     }
 
     override fun onStop() {
@@ -162,7 +124,7 @@ class ChatActivity : AppCompatActivity() {
         send.isEnabled = false
         val app = applicationContext
         work.execute {
-            val answer = a.converse(said, pending, router, spoken = false)
+            val answer = a.converse(said, pending, router)
             pending = answer.pending
             try { HistoryStore.add(app, said, answer.text) } catch (_: Exception) {}
             runOnUiThread {
@@ -177,28 +139,18 @@ class ChatActivity : AppCompatActivity() {
     /** Reads and decrypts off the main thread. */
     private fun refresh(scroll: Boolean) {
         val a = assistant ?: return
-        renderStatus(a)
         val query = search.text.toString()
         val mine = ++generation
         Thread {
             val found = if (query.isBlank()) a.store.recent(300) else a.store.search(query).asReversed()
-            val waiting = a.store.waiting()
             runOnUiThread {
                 if (isDestroyed || mine != generation) return@runOnUiThread
                 val atEnd = list.lastVisiblePosition >= rows.size - 2
                 rows = found
                 (list.adapter as BaseAdapter).notifyDataSetChanged()
                 if ((scroll || atEnd) && rows.isNotEmpty()) list.setSelection(rows.size - 1)
-                renderStatus(a, waiting)
             }
         }.start()
-    }
-
-    private var lastWaiting = 0
-
-    private fun renderStatus(a: Assistant, waiting: Int = lastWaiting) {
-        lastWaiting = waiting
-        status.text = StatusText.of(this, a, waiting)
     }
 
     private inner class Messages : BaseAdapter() {
@@ -223,7 +175,7 @@ class ChatActivity : AppCompatActivity() {
             val who = getString(
                 when (m.source) {
                     Source.USER -> R.string.who_you
-                    Source.GEMINI -> R.string.who_gemini
+                    Source.SAVED -> R.string.who_saved
                     Source.MEMORY -> R.string.who_memory
                     Source.LOCAL -> R.string.who_local
                     Source.DEVICE -> R.string.who_device
@@ -231,18 +183,12 @@ class ChatActivity : AppCompatActivity() {
                 }
             )
             val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(m.time))
-            val wait = if (m.queued) " · " + getString(R.string.waiting_mark) else ""
-            val newTalk = if (position > 0 && rows[position - 1].conv != m.conv) "— " + getString(R.string.btn_new_chat) + " —\n" else ""
-            // A late answer says which question it belongs to.
-            val to = if (m.source == Source.GEMINI && position > 0 && rows[position - 1].uid != m.replyTo) {
-                rows.firstOrNull { it.uid == m.replyTo }?.let { " · ↩ " + it.text.take(40) } ?: ""
-            } else ""
-            (box.getChildAt(0) as TextView).text = "$newTalk$who · $time$wait$to"
+            (box.getChildAt(0) as TextView).text = "$who · $time"
             (box.getChildAt(1) as TextView).apply {
                 text = m.text
                 background = GradientDrawable().apply {
                     cornerRadius = dp(14).toFloat()
-                    setColor(ContextCompat.getColor(this@ChatActivity, if (mine) R.color.kavir_pulse else R.color.kavir_surface))
+                    setColor(ContextCompat.getColor(this@ChatActivity, if (mine) R.color.kavir_bubble else R.color.kavir_surface))
                 }
             }
             return box
@@ -259,9 +205,4 @@ class ChatActivity : AppCompatActivity() {
         textSize = size
         setTextColor(ContextCompat.getColor(this@ChatActivity, color))
     }
-    private fun outlined(label: Int, action: () -> Unit) =
-        MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(label)
-            setOnClickListener { action() }
-        }
 }

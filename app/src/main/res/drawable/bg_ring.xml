@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="ring" android:innerRadiusRatio="2.2" android:thicknessRatio="48" android:useLevel="false">
+    <gradient android:type="sweep" android:startColor="@color/kavir_accent" android:centerColor="@color/kavir_primary" android:endColor="#003D7BFF" />
+</shape>

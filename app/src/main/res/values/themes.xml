@@ -3,11 +3,21 @@
     <style name="Theme.Kavir" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/kavir_primary</item>
         <item name="colorOnPrimary">@color/kavir_on_primary</item>
+        <item name="colorPrimaryContainer">@color/kavir_bubble</item>
         <item name="colorSecondary">@color/kavir_accent</item>
+        <item name="colorSecondaryContainer">@color/kavir_bubble</item>
+        <item name="colorOnSecondaryContainer">@color/kavir_on_bg</item>
         <item name="colorSurface">@color/kavir_surface</item>
-        <item name="android:windowBackground">@color/kavir_bg</item>
+        <item name="colorOnSurface">@color/kavir_on_bg</item>
+        <item name="colorOnSurfaceVariant">@color/kavir_muted</item>
+        <item name="colorOutline">@color/kavir_stroke</item>
+        <item name="android:windowBackground">@drawable/bg_window</item>
         <item name="android:statusBarColor">@color/kavir_bg</item>
         <item name="android:navigationBarColor">@color/kavir_bg</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Kavir</item>
+        <item name="materialButtonStyle">@style/Widget.Kavir.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Kavir.Button.Outlined</item>
+        <item name="editTextStyle">@style/Widget.Kavir.EditText</item>
     </style>
 
     <style name="Theme.Kavir.Transparent">
@@ -16,5 +26,89 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
+    <style name="Animation.Kavir" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/screen_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_fade_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/screen_out</item>
+    </style>
+
+    <style name="Widget.Kavir.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:insetTop">3dp</item>
+        <item name="android:insetBottom">3dp</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="strokeColor">@color/kavir_glow</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="Widget.Kavir.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:insetTop">3dp</item>
+        <item name="android:insetBottom">3dp</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:textColor">@color/kavir_on_bg</item>
+        <item name="iconTint">@color/kavir_accent</item>
+        <item name="backgroundTint">@color/kavir_surface</item>
+        <item name="strokeColor">@color/kavir_stroke</item>
+    </style>
+
+    <!-- A square-ish shortcut on the main screen: icon above its name. -->
+    <style name="Widget.Kavir.Button.Tile" parent="Widget.Kavir.Button.Outlined">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">68dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:paddingStart">2dp</item>
+        <item name="android:paddingEnd">2dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="iconGravity">textTop</item>
+        <item name="iconPadding">2dp</item>
+        <item name="iconSize">22dp</item>
+    </style>
+
+    <style name="Widget.Kavir.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_field</item>
+        <item name="android:textColor">@color/kavir_on_bg</item>
+        <item name="android:textColorHint">@color/kavir_muted</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <style name="Kavir.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="Kavir.Section" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/kavir_accent</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">4dp</item>
+    </style>
+
+    <style name="Kavir.Label" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:textColor">@color/kavir_muted</item>
+        <item name="android:textSize">12sp</item>
     </style>
 </resources>

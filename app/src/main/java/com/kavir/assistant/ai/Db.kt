@@ -37,7 +37,6 @@ object Schema {
         "CREATE INDEX IF NOT EXISTS messages_reply ON messages(reply_to)",
         // Search index: keyed hashes of words, so the index does not reveal the text.
         "CREATE TABLE IF NOT EXISTS terms(tag TEXT NOT NULL, msg_id INTEGER NOT NULL, PRIMARY KEY(tag, msg_id)) WITHOUT ROWID",
-        "CREATE TABLE IF NOT EXISTS queue(msg_id INTEGER PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL, last_error TEXT)",
         "CREATE TABLE IF NOT EXISTS facts(tag TEXT PRIMARY KEY, body TEXT NOT NULL, ts INTEGER NOT NULL)",
         "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)"
     )

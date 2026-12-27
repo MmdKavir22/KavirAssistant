@@ -1,7 +1,7 @@
 # Kavir Assistant (دستیار کویر)
 
-Voice assistant for Android (Kotlin, Material 3, Vosk, foreground service, VoiceInteractionService). Phone commands work offline; optional Gemini answers go through your own Cloudflare Worker.
-Target: Samsung Galaxy A22, Android 13. minSdk 26 (Android 8.0). No API key is ever stored in the app. **Online mode and memory: see [SETUP-GEMINI.md](SETUP-GEMINI.md).**
+Voice assistant for Android (Kotlin, Material 3, Vosk, foreground service, VoiceInteractionService). Phone commands and the Persian voices (Parisa and Mana) work offline, with no API keys.
+Target: Samsung Galaxy A22, Android 13. minSdk 26 (Android 8.0).
 
 ## Build the APK with GitHub Actions (no computer build needed)
 
@@ -9,7 +9,7 @@ Target: Samsung Galaxy A22, Android 13. minSdk 26 (Android 8.0). No API key is e
 2. Upload **everything in this folder** (keep the `.github/workflows/android-build.yml` path). On the web: *Add file → Upload files*, drag the folder contents, commit to `main`.
    With git: `git init && git add . && git commit -m "Kavir" && git branch -M main && git remote add origin <URL> && git push -u origin main`
 3. Open the **Actions** tab → *Android Build*. It runs on every push to `main`; you can also press *Run workflow*.
-4. When it is green, open the run and download **kavir-assistant-debug-apk** under *Artifacts*. Unzip it and install `app-debug.apk` (allow "install unknown apps").
+4. When it is green, open the run and download **kavir-assistant-apk** under *Artifacts*. Unzip it and install `KavirAssistant.apk` (allow "install unknown apps").
 5. If it is red, open the failed step and send me the error text. Build reports are uploaded as the `build-reports` artifact.
 
 The project has no Gradle wrapper on purpose; the workflow installs Gradle 8.9 and JDK 17 itself. For local builds run `gradle wrapper` once, or open the folder in Android Studio.
@@ -32,7 +32,7 @@ The project has no Gradle wrapper on purpose; the workflow installs Gradle 8.9 a
 ## Honest limitations
 
 - **Wake word:** "kavir" is not an English dictionary word, so the English model listens for similar-sounding words (Settings → wake words: kavir, kaveer, caviar, carver…). Expect some misses and false triggers; tune the list for your voice. Wake detection uses a restricted grammar and skips silent audio to save CPU.
-- **Persian:** uses Vosk's small Persian model; accuracy is clearly lower than English. Persian Android TTS must be installed on the phone for spoken answers.
+- **Persian:** listening uses Vosk's Persian model; its accuracy is lower than English (the large model helps). Speaking uses the built-in Ava voices; English words inside Persian are read by the model's English voice.
 - **Background:** Android may stop any app (especially on Samsung). Follow Settings → *Samsung battery guide*. The persistent notification has **Listen now** and **Stop** buttons.
 - **Reboot:** since Android 12/14 a boot receiver may not start a microphone service. After restart you get a notification; tap it to resume.
 - **Starting apps/alarms/settings from the background** is blocked by Android 10+ unless *Display over other apps* is allowed (Settings screen). Otherwise Kavir posts a tap-to-continue notification.
@@ -49,6 +49,10 @@ The project has no Gradle wrapper on purpose; the workflow installs Gradle 8.9 a
 | XML resources, manifest and workflow YAML | syntax-checked only |
 | Wake-word accuracy, Persian accuracy, assistant gesture, boot behaviour on Samsung | unverified, test on your A22 |
 
+## Persian voices
+
+`voice/` runs [tiny-ava](https://github.com/mallahyari/tiny-ava) with ONNX Runtime. The models are not stored in this repository: the Gradle task `fetchAvaModels` downloads them from a fixed commit during the build and verifies their SHA-256. Attribution and licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+
 ## Layout
 
-`app/src/main/java/com/kavir/assistant`: `KavirService` (audio state machine), `ModelManager`, `WakeWord`, `SpeechOutput`, `commands/*` (router, contacts, apps, time parsing), `assistant/*` (VoiceInteractionService, session, AssistActivity), `ai/*` (memory, retrieval, Gemini client, online/offline), `ui/*` (Main, Chat, Settings). `cloudflare-worker/` holds the gateway.
+`app/src/main/java/com/kavir/assistant`: `KavirService` (audio state machine), `ModelManager`, `WakeWord`, `SpeechOutput`, `voice/*` (Persian speech), `commands/*` (router, contacts, apps, time parsing), `assistant/*` (VoiceInteractionService, session, AssistActivity), `ai/*` (local memory and shared knowledge), `ui/*`.

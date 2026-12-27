@@ -33,6 +33,7 @@ import com.kavir.assistant.SpeechOutput
 import com.kavir.assistant.Text
 import com.kavir.assistant.commands.AppInfo
 import com.kavir.assistant.commands.AppResolver
+import com.kavir.assistant.voice.AvaVoice
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
@@ -66,6 +67,7 @@ class SettingsActivity : AppCompatActivity() {
         swEnglish.isChecked = prefs.englishReplies
         swEnglish.setOnCheckedChangeListener { _, c ->
             prefs.englishReplies = c
+            showPhoneVoice()
             Toast.makeText(this, R.string.model_restart, Toast.LENGTH_LONG).show()
         }
         val swReply = findViewById<MaterialSwitch>(R.id.swReply)
@@ -97,7 +99,7 @@ class SettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(p: AdapterView<*>?) {}
         }
 
-        seek(R.id.seekSpeed, R.id.tvSpeed, R.string.speech_speed, 50, 200, prefs.ttsRate) { prefs.ttsRate = it }
+        seek(R.id.seekSpeed, R.id.tvSpeed, R.string.speech_speed, 60, 200, prefs.ttsRate) { prefs.ttsRate = it }
         seek(R.id.seekVolume, R.id.tvVolume, R.string.response_volume, 0, 100, prefs.ttsVolume) { prefs.ttsVolume = it }
         seek(R.id.seekTimeout, R.id.tvTimeout, R.string.listen_timeout, 3, 20, prefs.listenTimeoutSec) { prefs.listenTimeoutSec = it }
 
@@ -111,9 +113,6 @@ class SettingsActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnSwitches).setOnClickListener {
             startActivity(Intent(this, SwitchesActivity::class.java))
-        }
-        findViewById<MaterialButton>(R.id.btnOnlineVoice).setOnClickListener {
-            startActivity(Intent(this, OnlineVoiceActivity::class.java))
         }
         findViewById<MaterialButton>(R.id.btnMsgFilters).setOnClickListener {
             startActivity(Intent(this, MessageFilterActivity::class.java))
@@ -130,7 +129,10 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, PermissionsActivity::class.java))
         }
 
-        findViewById<MaterialButton>(R.id.btnTestVoice).setOnClickListener { testVoice() }
+        fillAvaVoices()
+        showPhoneVoice()
+        findViewById<MaterialButton>(R.id.btnTestAva).setOnClickListener { testVoice("fa") }
+        findViewById<MaterialButton>(R.id.btnTestVoice).setOnClickListener { testVoice("en") }
 
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
@@ -179,20 +181,40 @@ class SettingsActivity : AppCompatActivity() {
         })
     }
 
-    /** Speaks a sample with the engine chosen for this language and explains why there is no sound. */
-    private fun testVoice() {
+    private fun fillAvaVoices() {
+        val sp = findViewById<Spinner>(R.id.spAvaVoice)
+        val voices = AvaVoice.values()
+        val labels = voices.map { getString(if (it == AvaVoice.MANA) R.string.voice_mana else R.string.voice_parisa) }
+        sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        sp.setSelection(AvaVoice.of(prefs.avaVoice).ordinal)
+        sp.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                prefs.avaVoice = voices[pos].name // used from the very next sentence
+            }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
+        }
+    }
+
+    /** The phone's speech engine is only used for English. */
+    private fun showPhoneVoice() {
+        val needed = prefs.language != "fa" || prefs.englishReplies
+        findViewById<View>(R.id.groupPhoneVoice).visibility = if (needed) View.VISIBLE else View.GONE
+    }
+
+    /** Speaks a sample and explains why there is no sound. */
+    private fun testVoice(lang: String) {
         val app = applicationContext
+        saveTexts()
         Toast.makeText(this, R.string.voice_testing, Toast.LENGTH_SHORT).show()
         Thread {
-            val out = SpeechOutput(app, Prefs(app))
+            val out = SpeechOutput(app, Prefs(app), lang)
             val ok = out.awaitReady()
             val supported = ok && out.languageSupported()
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 when {
+                    !ok && lang == "fa" -> Toast.makeText(this, R.string.voice_ava_failed, Toast.LENGTH_LONG).show()
                     !ok -> voiceProblem(getString(R.string.voice_no_engine))
-                    !supported && prefs.language == "fa" ->
-                        Toast.makeText(this, R.string.voice_translit_note, Toast.LENGTH_LONG).show()
                     !supported -> voiceProblem(getString(R.string.voice_no_language))
                     else -> {
                         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -202,7 +224,12 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
             }
-            if (ok && (supported || prefs.language == "fa")) out.speakAndWait(getString(R.string.voice_test_text))
+            if (supported) {
+                out.speakAndWait(
+                    if (lang == "fa") "سلام! من کویر هستم. ساعت ۱۴:۳۰ است و Bluetooth روشن است."
+                    else "Hello! This is Kavir."
+                )
+            }
             out.shutdown()
         }.start()
     }

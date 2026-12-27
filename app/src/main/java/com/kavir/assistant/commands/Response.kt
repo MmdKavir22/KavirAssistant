@@ -7,8 +7,6 @@ class Pending(val handler: (String) -> Response)
 data class Response(
     val speech: String,
     val pending: Pending? = null,
-    /** No phone command understood this: it can be answered by Gemini or from memory. */
-    val unmatched: Boolean = false,
-    /** Small talk matched by a single word; a long sentence is probably a real question. */
-    val soft: Boolean = false
+    /** No phone command understood this: it can be answered from memory. */
+    val unmatched: Boolean = false
 )

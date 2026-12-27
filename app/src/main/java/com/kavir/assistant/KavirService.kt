@@ -23,7 +23,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.kavir.assistant.ai.Assistant
-import com.kavir.assistant.ai.Source
+import com.kavir.assistant.voice.AvaSpeaker
 import com.kavir.assistant.commands.CommandRouter
 import com.kavir.assistant.commands.Pending
 import com.kavir.assistant.commands.Response
@@ -72,8 +72,7 @@ class KavirService : Service() {
         super.onCreate()
         prefs = Prefs(this)
         bt = BluetoothRoute(this)
-        // Open the memory early and send any questions that were left waiting.
-        Thread { Assistant.get(applicationContext)?.sync() }.start()
+        prefs.dropOldVoiceSettings()
         getSystemService(NotificationManager::class.java).cancel(7) // "not listening" reminder
     }
 
@@ -113,6 +112,7 @@ class KavirService : Service() {
         worker?.interrupt()
         try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         bt?.stop()
+        AvaSpeaker.release() // free the voice models; they load again when needed
         if (ServiceBus.state != AssistantState.ERROR) ServiceBus.post(AssistantState.STOPPED)
         // Stopped by the system (or a crash) while it should be listening: tell the user how to resume.
         if (prefs.serviceEnabled) Notifications.bootResume(this)
@@ -209,7 +209,6 @@ class KavirService : Service() {
             wakeRec.setWords(true)
             cmdRec = Recognizer(model, SAMPLE_RATE.toFloat())
             router = CommandRouter(this, prefs)
-            // Persian with no Persian voice installed is spoken through the English voice (see SpeechOutput).
             prefs.replyEnglish = lang == "fa" && prefs.englishReplies
             val voice = SpeechOutput(this, prefs)
             voice.awaitReady()
@@ -275,9 +274,8 @@ class KavirService : Service() {
                         post(
                             AssistantState.SLEEPING,
                             when {
-                                !speech.isOk -> getString(R.string.voice_no_engine)
+                                !speech.isOk -> getString(if (prefs.speakLang() == "fa") R.string.voice_ava_failed else R.string.voice_no_engine)
                                 lastAnswer.isNotEmpty() -> lastAnswer
-                                speech.translit -> getString(R.string.voice_translit_note)
                                 else -> ""
                             }
                         )
@@ -299,8 +297,7 @@ class KavirService : Service() {
                         rec.startRecording()
                     }
                     val endPhrases = WakeWord.variants(prefs.endPhraseFor(prefs.language))
-                    val audio = java.io.ByteArrayOutputStream()
-                    var heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L, endPhrases, audio)
+                    val heard = listenForCommand(rec, cmdRec, buf, prefs.listenTimeoutSec * 1000L, endPhrases)
                     rec.stop()
                     if (heard.isNullOrBlank()) {
                         if (pending != null) {
@@ -311,31 +308,19 @@ class KavirService : Service() {
                         continue
                     }
                     post(AssistantState.PROCESSING, heard)
-                    // Optional: let Gemini listen to the same recording; the phone's own result is the fallback.
-                    Assistant.get(applicationContext)?.hear(audio.toByteArray(), prefs.language)?.let { better ->
-                        heard = stripEnd(better, endPhrases)?.takeIf { it.isNotBlank() } ?: better
-                        post(AssistantState.PROCESSING, heard!!)
-                    }
-                    val said: String = heard!!
-                    var conversational = false
                     val resp: Response = try {
                         val assistant = Assistant.get(applicationContext)
-                        if (assistant == null) router.handle(said, pending)
-                        else assistant.converse(said, pending, router, spoken = true).let {
-                            // Replies to phone commands can hold private things (messages, contacts): keep them on the phone.
-                            conversational = it.source != Source.DEVICE
-                            Response(it.text, it.pending)
-                        }
+                        if (assistant == null) router.handle(heard, pending)
+                        else assistant.converse(heard, pending, router).let { Response(it.text, it.pending) }
                     } catch (e: Exception) {
                         Log.e(TAG, "Command failed", e)
                         Response(loc.t("Sorry, something went wrong.", "متأسفم، مشکلی پیش آمد."))
                     }
                     pending = resp.pending
                     lastAnswer = resp.speech
-                    try { HistoryStore.add(applicationContext, said, resp.speech) } catch (_: Exception) {}
+                    try { HistoryStore.add(applicationContext, heard, resp.speech) } catch (_: Exception) {}
                     post(AssistantState.SPEAKING, resp.speech)
-                    val natural = if (conversational) Assistant.get(applicationContext)?.speechFile(resp.speech) else null
-                    if (natural == null || !OnlineVoice.play(natural, prefs.ttsVolume / 100f)) speech.speakAndWait(resp.speech)
+                    speech.speakAndWait(resp.speech)
                     if (oneShot && pending == null) running = false
                 } finally {
                     try { rec.stop() } catch (_: Exception) {}
@@ -440,7 +425,7 @@ class KavirService : Service() {
     }
 
     /** Returns the recognised command, or null on timeout / stop. */
-    private fun listenForCommand(rec: AudioRecord, cmdRec: Recognizer, buf: ByteArray, timeoutMs: Long, endPhrases: List<String>, audio: java.io.ByteArrayOutputStream): String? {
+    private fun listenForCommand(rec: AudioRecord, cmdRec: Recognizer, buf: ByteArray, timeoutMs: Long, endPhrases: List<String>): String? {
         cmdRec.reset()
         val start = SystemClock.elapsedRealtime()
         var heard = false
@@ -449,7 +434,6 @@ class KavirService : Service() {
             if (n < 0) throw IllegalStateException("AudioRecord read error $n")
             if (n == 0) continue
             val now = SystemClock.elapsedRealtime()
-            audio.write(buf, 0, n)
             if (cmdRec.acceptWaveForm(buf, n)) {
                 val raw = field(cmdRec.result, "text")
                 val text = stripEnd(raw, endPhrases) ?: raw

@@ -10,14 +10,25 @@ import kotlin.math.ln
 
 /**
  * A public file of questions and answers: one person exports it and uploads it to GitHub, others
- * download it and get those answers without Gemini. Its text is only ever shown, never obeyed and
- * never sent to Gemini.
+ * download it and get those answers from their own phone. Its text is only ever shown or read, never obeyed.
  */
 object Knowledge {
     class Entry(val question: String, val answer: String)
 
     const val MAX_BYTES = 2_000_000
     private const val MAX_ENTRIES = 3000
+
+    /** HTTPS only (plain HTTP is accepted for this computer, for testing). Null when unusable. */
+    fun cleanUrl(raw: String): String? {
+        val u = raw.trim().trimEnd('/')
+        val local = u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost")
+        if (!u.startsWith("https://") && !local) return null
+        return try {
+            if (URL(u).host.isNullOrBlank()) null else u
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     /** Throws when the text is not a knowledge file. */
     fun parse(json: String): List<Entry> {
@@ -105,7 +116,7 @@ object Knowledge {
 
     /** Blocking. Returns the file's text; throws with a short reason. */
     fun download(address: String): String {
-        val url = GeminiClient.cleanUrl(address) ?: throw IllegalArgumentException("The address must start with https://")
+        val url = cleanUrl(address) ?: throw IllegalArgumentException("The address must start with https://")
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000

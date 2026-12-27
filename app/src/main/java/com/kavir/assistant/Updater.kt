@@ -35,7 +35,6 @@ object Updater {
 
     /** Blocking: call from a background thread. Remembers the result so the UI can show a hint. */
     fun check(ctx: Context): Check {
-        if (ctx.packageName.endsWith(".admin")) return Check.UpToDate // built by its own workflow
         val prefs = Prefs(ctx)
         try {
             val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection

@@ -238,15 +238,17 @@ class Prefs(context: Context) {
         get() = sp.getString("msgBlockApps", "") ?: ""
         set(v) { sp.edit().putString("msgBlockApps", v).apply() }
 
-    /** Online Persian voice with a permanent on-phone cache (see OnlineVoice). Off by default: text leaves the phone. */
-    var onlineVoice: Boolean
-        get() = sp.getBoolean("onlineVoice", false)
-        set(v) { sp.edit().putBoolean("onlineVoice", v).apply() }
+    /** The Persian voice: an AvaVoice name (PARISA or MANA). */
+    var avaVoice: String
+        get() = sp.getString("avaVoice", "PARISA") ?: "PARISA"
+        set(v) { sp.edit().putString("avaVoice", v).apply() }
 
-    /** Also send chat message text to the online voice. Off by default. */
-    var onlineVoiceChats: Boolean
-        get() = sp.getBoolean("onlineVoiceChats", false)
-        set(v) { sp.edit().putBoolean("onlineVoiceChats", v).apply() }
+    /** Removes what the removed online voice stored. */
+    fun dropOldVoiceSettings() {
+        if (sp.contains("onlineVoice") || sp.contains("onlineVoiceChats")) {
+            sp.edit().remove("onlineVoice").remove("onlineVoiceChats").apply()
+        }
+    }
 
     companion object {
         // "kavir" is not an English dictionary word, so the English model is given

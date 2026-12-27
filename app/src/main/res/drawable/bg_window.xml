@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle"><solid android:color="@color/kavir_bg" /></shape>
+    </item>
+    <!-- soft violet light at the top, blue light at the bottom -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial" android:centerX="0.15" android:centerY="0.0" android:gradientRadius="320dp"
+                android:startColor="#2E8E7BFF" android:endColor="#008E7BFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:type="radial" android:centerX="0.95" android:centerY="0.95" android:gradientRadius="300dp"
+                android:startColor="#223D7BFF" android:endColor="#003D7BFF" />
+        </shape>
+    </item>
+</layer-list>
