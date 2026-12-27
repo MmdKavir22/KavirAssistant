@@ -349,6 +349,8 @@ class ExtraCommands(
 
     // ---------- maps ----------
 
+    private val locationWords = setOf("لوکیشن", "لوکیشنم", "لوکیشنمو", "لوکیشنو")
+
     private val navVerbs = setOf("navigate", "navigation", "directions", "direction", "route", "drive")
     private val toWords = setOf("to", "too", "two")
     private val hereWords = listOf(
@@ -368,8 +370,9 @@ class ExtraCommands(
             val direct = ActivityLauncher.launch(ctx, maps, loc.t("Maps", "نقشه"))
             return Response(if (direct) loc.t("Opening the map. Your location is the blue dot.", "نقشه را باز می‌کنم. موقعیت شما نقطه آبی است.") else loc.t("Tap the notification to open the map.", "برای باز کردن نقشه روی اعلان بزنید."))
         }
+        // Also the spoken forms "لوکیشنمو", "لوکیشنم".
         val faNav = tokens.contains("مسیریابی") || tokens.contains("مسیر") ||
-            (tokens.contains("لوکیشن") && (tokens.contains("از") || tokens.contains("تا")))
+            (tokens.any { it in locationWords } && (tokens.contains("از") || tokens.contains("تا")))
         val enNav = tokens[0] in navVerbs || t.startsWith("take me to") || t.startsWith("guide me") || t.startsWith("get me to")
         if (!faNav && !enNav) return null
 
@@ -377,7 +380,7 @@ class ExtraCommands(
         var dest = ""
         if (faNav && !enNav) {
             val az = tokens.indexOf("از")
-            val stop = setOf("مسیریابی", "مسیر", "لوکیشن", "بزن", "کن", "لطفا", "برو", "را", "رو", "یاب", "بده")
+            val stop = locationWords + setOf("مسیریابی", "مسیر", "بزن", "بزنش", "بزنید", "کن", "لطفا", "برو", "را", "رو", "یاب", "بده", "منو")
             if (az >= 0) {
                 val after = tokens.drop(az + 1)
                 val k = after.indexOfFirst { it == "تا" || it == "به" }
