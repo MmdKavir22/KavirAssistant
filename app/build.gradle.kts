@@ -1,3 +1,7 @@
+import java.io.File
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,14 +20,14 @@ val avaFiles = mapOf(
 
 val fetchAvaModels by tasks.registering {
     doLast {
-        fun sha256(f: java.io.File) = java.security.MessageDigest.getInstance("SHA-256")
+        fun sha256(f: File) = MessageDigest.getInstance("SHA-256")
             .digest(f.readBytes()).joinToString("") { "%02x".format(it) }
         for ((path, expected) in avaFiles) {
-            val target = java.io.File(avaAssets, path)
+            val target = File(avaAssets, path)
             if (target.isFile && sha256(target) == expected) continue
             target.parentFile.mkdirs()
             logger.lifecycle("Downloading $path")
-            java.net.URL(avaSource + path).openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            URL(avaSource + path).openStream().use { input -> target.outputStream().use { input.copyTo(it) } }
             check(sha256(target) == expected) { "Checksum mismatch for $path" }
         }
     }
