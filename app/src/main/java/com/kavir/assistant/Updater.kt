@@ -60,6 +60,14 @@ object Updater {
                 }
             }
             if (apk.isEmpty()) return Check.NoRelease
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    if (a.optString("name") == "changelog.json") {
+                        Changelog.download(ctx, a.optString("browser_download_url"))
+                    }
+                }
+            }
             prefs.lastUpdateCheck = System.currentTimeMillis()
             if (remote > installedCode(ctx)) {
                 val info = Info(remote, tag.removePrefix("v"), json.optString("body"), apk)

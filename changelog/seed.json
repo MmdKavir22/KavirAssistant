@@ -1,0 +1,86 @@
+{
+ "releases": [
+  {
+   "tag": "v1.0.33",
+   "version": "1.0.33",
+   "code": 33,
+   "date": "2026-12-27T00:00:00Z",
+   "summary": {
+    "fa": "صدای فارسی آفلاین، ظاهر تازه و حذف بخش‌های آنلاین.",
+    "en": "Offline Persian voices, a new look, and the online parts removed."
+   },
+   "sections": {
+    "new": {
+     "fa": [
+      "دو صدای فارسی آفلاین: مانا و پریسا",
+      "انتخاب صدا و تنظیم سرعت گفتار"
+     ],
+     "en": [
+      "Two offline Persian voices: Mana and Parisa",
+      "Voice selection and adjustable speech speed"
+     ]
+    },
+    "improved": {
+     "fa": [],
+     "en": []
+    },
+    "fixed": {
+     "fa": [],
+     "en": []
+    },
+    "ui": {
+     "fa": [
+      "طراحی تازهٔ فشرده با تم تیره و نئونی"
+     ],
+     "en": [
+      "New compact dark neon design"
+     ]
+    },
+    "removed": {
+     "fa": [
+      "پاسخ‌گویی آنلاین Gemini و سرور Cloudflare",
+      "صدای آنلاین",
+      "برنامهٔ جداگانهٔ مدیر"
+     ],
+     "en": [
+      "Gemini online answers and the Cloudflare server",
+      "Online voice",
+      "The separate admin app"
+     ]
+    }
+   }
+  },
+  {
+   "tag": "v1.0.30",
+   "version": "1.0.30",
+   "code": 30,
+   "date": "2026-12-27T00:00:00Z",
+   "summary": {
+    "fa": "نخستین نسخهٔ ثبت‌شده در این تاریخچه.",
+    "en": "The first version recorded in this history."
+   },
+   "sections": {
+    "new": {
+     "fa": [],
+     "en": []
+    },
+    "improved": {
+     "fa": [],
+     "en": []
+    },
+    "fixed": {
+     "fa": [],
+     "en": []
+    },
+    "ui": {
+     "fa": [],
+     "en": []
+    },
+    "removed": {
+     "fa": [],
+     "en": []
+    }
+   }
+  }
+ ]
+}

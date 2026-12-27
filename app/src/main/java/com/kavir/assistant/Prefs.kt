@@ -115,6 +115,14 @@ class Prefs(context: Context) {
         get() = sp.getLong("updateCode", 0)
         set(v) { sp.edit().putLong("updateCode", v).apply() }
 
+    var announcedUpdateCode: Long
+        get() = sp.getLong("announcedUpdateCode", 0)
+        set(v) { sp.edit().putLong("announcedUpdateCode", v).apply() }
+
+    var seenNotesCode: Long
+        get() = sp.getLong("seenNotesCode", 0)
+        set(v) { sp.edit().putLong("seenNotesCode", v).apply() }
+
     var updateName: String
         get() = sp.getString("updateName", "") ?: ""
         set(v) { sp.edit().putString("updateName", v).apply() }

@@ -11,3 +11,6 @@ captures/
 *.jks
 *.keystore
 !app/kavir.jks
+
+# written by the build
+/app/src/main/assets/changelog.json

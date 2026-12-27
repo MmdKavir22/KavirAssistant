@@ -251,4 +251,22 @@
     <string name="memory_clear_all_confirm">همهٔ گفتگوها، حافظه، تاریخچهٔ فرمان‌ها و اعلان‌های ذخیره‌شده حذف شوند؟ یادداشت‌های صوتی می‌مانند. برگشت ندارد.</string>
     <string name="who_saved">پاسخ ذخیره‌شده</string>
     <string name="share_downloading">در حال دانلود…</string>
+    <string name="notes_title">تاریخچهٔ نسخه‌ها</string>
+    <string name="notes_version">نسخهٔ %1$s</string>
+    <string name="notes_released">تاریخ انتشار: %1$s</string>
+    <string name="notes_new">امکانات تازه</string>
+    <string name="notes_improved">بهبودها</string>
+    <string name="notes_fixed">رفع اشکال‌ها</string>
+    <string name="notes_ui">تغییرات ظاهری</string>
+    <string name="notes_removed">حذف‌شده‌ها</string>
+    <string name="notes_version_pick">نسخه</string>
+    <string name="notes_compare">مقایسه با یک نسخهٔ قدیمی‌تر</string>
+    <string name="notes_only_this">فقط نسخهٔ انتخاب‌شده</string>
+    <string name="notes_installed">%1$s (نصب‌شده)</string>
+    <string name="notes_empty">هنوز یادداشتی ذخیره نشده است.</string>
+    <string name="notes_open_github">باز کردن در GitHub</string>
+    <string name="notes_announce">نسخهٔ %1$s منتشر شد</string>
+    <string name="notes_whats_new">تازه‌های نسخهٔ %1$s</string>
+    <string name="notes_details">دیدن جزئیات</string>
+    <string name="notes_later">بعداً</string>
 </resources>

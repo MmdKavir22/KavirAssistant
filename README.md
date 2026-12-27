@@ -56,3 +56,12 @@ The project has no Gradle wrapper on purpose; the workflow installs Gradle 8.9 a
 ## Layout
 
 `app/src/main/java/com/kavir/assistant`: `KavirService` (audio state machine), `ModelManager`, `WakeWord`, `SpeechOutput`, `voice/*` (Persian speech), `commands/*` (router, contacts, apps, time parsing), `assistant/*` (VoiceInteractionService, session, AssistActivity), `ai/*` (local memory and shared knowledge), `ui/*`.
+
+## Publishing an update with release notes
+
+1. Edit `release-notes.md` (what changed, in `# fa` and/or `# en`).
+2. Commit it together with the code. The build publishes version `1.0.<run number>` with the APK,
+   the notes and `changelog.json` (the history the app reads).
+
+Without new notes, commit subjects starting with `feat:`, `fix:`, `perf:`, `ui:` or `remove:` are used.
+If there are neither, the APK is built but no release is published.

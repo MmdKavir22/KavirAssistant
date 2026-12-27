@@ -21,12 +21,16 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.button.MaterialButton
 import com.kavir.assistant.AssistantState
+import com.kavir.assistant.Changelog
 import com.kavir.assistant.KavirService
 import com.kavir.assistant.ModelManager
 import com.kavir.assistant.Prefs
@@ -52,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private var animator: ObjectAnimator? = null
     private var startAfterPerms = false
     private var downloading = false
+    private var announcement: AlertDialog? = null
 
     private val listener: (AssistantState, String) -> Unit = { s, d -> render(s, d) }
 
@@ -132,6 +137,7 @@ class MainActivity : AppCompatActivity() {
         refreshModel()
         refreshUpdateButton()
         maybeCheckUpdate()
+        announce()
     }
 
     override fun onStop() {
@@ -261,8 +267,44 @@ class MainActivity : AppCompatActivity() {
         val app = applicationContext
         Thread {
             Updater.check(app)
-            runOnUiThread { if (!isDestroyed) refreshUpdateButton() }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                refreshUpdateButton()
+                announce()
+            }
         }.start()
+    }
+
+    /** Shows each announcement once: first a newer version, otherwise what the last update changed. */
+    private fun announce() {
+        if (announcement?.isShowing == true || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val installed = Updater.installedCode(this)
+        if (prefs.updateCode > installed && prefs.announcedUpdateCode != prefs.updateCode) {
+            prefs.announcedUpdateCode = prefs.updateCode
+            val entry = Changelog.load(this).firstOrNull { it.code == prefs.updateCode }
+            popup(getString(R.string.notes_announce, prefs.updateName), entry, UpdateActivity::class.java)
+        } else if (prefs.seenNotesCode != installed) {
+            val entry = Changelog.load(this).firstOrNull { it.code == installed }
+            prefs.seenNotesCode = installed
+            if (entry != null) {
+                popup(getString(R.string.notes_whats_new, entry.version), entry, ReleaseNotesActivity::class.java)
+            }
+        }
+    }
+
+    private fun popup(heading: String, entry: Changelog.Entry?, screen: Class<*>) {
+        val lang = ReleaseCards.lang(this)
+        val lines = mutableListOf<String>()
+        if (entry != null) {
+            lines.add("📅 " + ReleaseCards.date(this, entry.date))
+            if (entry.summaryFor(lang).isNotBlank()) lines.add(entry.summaryFor(lang))
+        }
+        announcement = MaterialAlertDialogBuilder(this)
+            .setTitle("🚀 $heading")
+            .setMessage(lines.joinToString("\n\n"))
+            .setPositiveButton(R.string.notes_details) { _, _ -> startActivity(Intent(this, screen)) }
+            .setNegativeButton(R.string.notes_later, null)
+            .show()
     }
 
     private fun refreshModel() {

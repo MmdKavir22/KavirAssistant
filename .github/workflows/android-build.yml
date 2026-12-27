@@ -9,6 +9,17 @@ on:
 permissions:
   contents: write
 
+# One release at a time, so two quick uploads cannot overwrite each other's history.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION_CODE: ${{ github.run_number }}
+  VERSION_NAME: 1.0.${{ github.run_number }}
+  TAG: v1.0.${{ github.run_number }}
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the release notes need the history since the previous release
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -33,11 +46,34 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Write release notes
+        id: notes
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | @json' > releases.jsonl
+          older=$(jq -rs --arg tag "$TAG" '[.[] | select(.draft|not) | select(.tag_name != $tag)] | sort_by(.published_at) | reverse' releases.jsonl)
+          last=$(jq -r '.[0].tag_name // ""' <<<"$older")
+          with_data=$(jq -r '[.[] | select(any(.assets[]; .name == "changelog.json"))][0].tag_name // ""' <<<"$older")
+          if [ -n "$with_data" ]; then gh release download "$with_data" -p changelog.json -O previous.json; fi
+          if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/$last" >/dev/null; then
+            git log --no-merges --format=%s "$last..HEAD" > commits.txt
+          else
+            git log -1 --format=%s > commits.txt
+          fi
+          python3 scripts/changelog.py generate --repo "$GITHUB_REPOSITORY" --tag "$TAG" --version "$VERSION_NAME" \
+            --code "$VERSION_CODE" --releases releases.jsonl --previous previous.json --commits commits.txt
+          cp changelog.json app/src/main/assets/changelog.json
+          if [ -f release-body.md ]; then
+            cat release-body.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No new release notes, so no release will be published. Edit release-notes.md and commit."
+          fi
+
       - name: Compile Kotlin
-        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace :app:compileDebugKotlin -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME
 
       - name: Build APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug -PappVersionCode=${{ github.run_number }} -PappVersionName=1.0.${{ github.run_number }}
+        run: gradle --no-daemon --stacktrace :app:assembleDebug -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME
 
       - name: Name the APK
         run: cp app/build/outputs/apk/debug/app-debug.apk KavirAssistant.apk
@@ -51,14 +87,22 @@ jobs:
 
       # The app's Update button reads the newest release and installs its APK.
       - name: Publish release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Kavir Assistant 1.0.${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          body: ${{ github.event.head_commit.message || 'Manual build' }}
-          files: KavirAssistant.apk
-          make_latest: true
+        if: steps.notes.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          title="Kavir Assistant $VERSION_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" KavirAssistant.apk changelog.json --clobber
+            gh release edit "$TAG" --title "$title" --notes-file release-body.md --draft=false
+          else
+            gh release create "$TAG" KavirAssistant.apk changelog.json --title "$title" \
+              --notes-file release-body.md --target "$GITHUB_SHA" --latest
+          fi
+          # Use the date GitHub actually published it.
+          date=$(gh release view "$TAG" --json publishedAt --jq .publishedAt)
+          python3 scripts/changelog.py stamp --tag "$TAG" --date "$date"
+          gh release upload "$TAG" changelog.json --clobber
+          gh release edit "$TAG" --notes-file release-body.md
 
       - name: Upload build reports on failure
         if: failure()

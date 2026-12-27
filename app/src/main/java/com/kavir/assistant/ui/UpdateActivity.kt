@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
+import com.kavir.assistant.Changelog
 import com.kavir.assistant.R
 import com.kavir.assistant.ServiceBus
 import com.kavir.assistant.Updater
@@ -21,6 +22,7 @@ import com.kavir.assistant.Updater
 class UpdateActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var notes: TextView
+    private lateinit var cards: LinearLayout
     private lateinit var btnCheck: MaterialButton
     private lateinit var btnInstall: MaterialButton
     private var info: Updater.Info? = null
@@ -39,6 +41,8 @@ class UpdateActivity : AppCompatActivity() {
         notes = label("", 14f, R.color.kavir_muted)
         notes.visibility = View.GONE
         root.addView(notes, lp(12))
+        cards = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(cards, lp(12))
         btnInstall = MaterialButton(this).apply {
             setText(R.string.btn_update_install)
             visibility = View.GONE
@@ -50,6 +54,10 @@ class UpdateActivity : AppCompatActivity() {
             setOnClickListener { checkNow() }
         }
         root.addView(btnCheck, lp(8))
+        root.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            setText(R.string.notes_title)
+            setOnClickListener { startActivity(Intent(this@UpdateActivity, ReleaseNotesActivity::class.java)) }
+        }, lp(8))
         val scroll = ScrollView(this)
         scroll.addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(scroll)
@@ -88,6 +96,7 @@ class UpdateActivity : AppCompatActivity() {
         status.setText(R.string.update_checking)
         btnInstall.visibility = View.GONE
         notes.visibility = View.GONE
+        cards.removeAllViews()
         val app = applicationContext
         Thread {
             val r = Updater.check(app)
@@ -97,10 +106,7 @@ class UpdateActivity : AppCompatActivity() {
                     is Updater.Check.Available -> {
                         info = r.info
                         status.text = getString(R.string.update_available, r.info.name)
-                        if (r.info.notes.isNotBlank()) {
-                            notes.text = getString(R.string.update_notes, r.info.notes.trim())
-                            notes.visibility = View.VISIBLE
-                        }
+                        showNotes(r.info)
                         btnInstall.visibility = View.VISIBLE
                     }
                     Updater.Check.UpToDate -> status.setText(R.string.update_latest)
@@ -109,6 +115,19 @@ class UpdateActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** Cards for every version newer than the installed one, or the release text for old releases. */
+    private fun showNotes(found: Updater.Info) {
+        val installed = Updater.installedCode(this)
+        val newer = Changelog.load(this).filter { it.code > installed && it.code <= found.code }
+        if (newer.any { it.code == found.code }) {
+            for (entry in newer) cards.addView(ReleaseCards.release(this, entry), lp(10))
+            ReleaseCards.appear(cards)
+        } else if (found.notes.isNotBlank()) {
+            notes.text = getString(R.string.update_notes, found.notes.trim())
+            notes.visibility = View.VISIBLE
+        }
     }
 
     private fun installNow() {
